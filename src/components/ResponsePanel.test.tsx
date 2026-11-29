@@ -40,6 +40,25 @@ it('正文搜索对 JSON 与原始文本高亮匹配，并显示未匹配结果'
   fireEvent.change(screen.getByLabelText('搜索响应正文'), { target: { value: 'absent' } });
   expect(screen.getByText('0 处匹配')).toBeTruthy();
 });
+it('响应正文搜索可用上下箭头循环定位匹配', async () => {
+  const raw = '{"first":"alice","second":"ALICE","third":"alice"}';
+  render(<ResponsePanel execution={{ id: 'search-nav', requestId: 'r', requestName: '搜索定位', environment: '开发', running: false, response: { executionId: 'search-nav', status: 200, statusText: 'OK', durationMs: 1, sizeBytes: raw.length, body: raw, headers: [], truncated: false, environmentName: '开发', url: 'https://example.com' } }} />);
+  fireEvent.click(screen.getByRole('button', { name: '查找响应正文' }));
+  fireEvent.change(screen.getByLabelText('搜索响应正文'), { target: { value: 'alice' } });
+  await waitFor(() => expect(document.querySelectorAll('mark')).toHaveLength(3));
+  const content = await screen.findByLabelText('响应正文');
+  const view = EditorView.findFromDOM(content)!;
+  expect(screen.queryByLabelText('当前第 1 处匹配')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '下一个响应匹配' }));
+  await waitFor(() => expect(view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to)).toBe('alice'));
+  expect(screen.getByLabelText('当前第 1 处匹配')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '上一个响应匹配' }));
+  await waitFor(() => expect(view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to)).toBe('alice'));
+  expect(screen.getByLabelText('当前第 3 处匹配')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '上一个响应匹配' }));
+  await waitFor(() => expect(view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to)).toBe('ALICE'));
+  expect(screen.getByLabelText('当前第 2 处匹配')).toBeTruthy();
+});
 it('默认保留响应环境，执行 ID 与地址在详情中按需显示', () => {
   render(<ResponsePanel execution={{ id: 'execution-detail', requestId: 'r', requestName: '查询', environment: '开发', running: false, response: { executionId: 'execution-detail', status: 200, statusText: 'OK', durationMs: 1, sizeBytes: 2, body: '{}', headers: [], truncated: false, environmentName: '开发', url: 'https://example.test/path' } }} />);
   expect(screen.getByText('开发')).toBeTruthy();

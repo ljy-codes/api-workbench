@@ -1,6 +1,6 @@
-import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { formatJson } from '../lib/json-format';
-import { ArrowUpRight, Braces, Clock3, Copy, Ellipsis, Eye, Send, Square, WandSparkles } from 'lucide-react';
+import { ArrowUpRight, Braces, ChevronDown, ChevronUp, Clock3, Copy, Ellipsis, Eye, Search, Send, Square, WandSparkles, X } from 'lucide-react';
 import type { Workbench } from '../hooks/useWorkbench';
 import type { TemporaryRequestsModel } from '../hooks/useTemporaryRequests';
 import type { Environment, RequestDefinition, Service } from '../types';
@@ -9,6 +9,8 @@ import { PairsEditor } from './PairsEditor';
 import { VariablesEditor } from './VariablesEditor';
 import { AuthEditor } from './AuthEditor';
 import { FormEditor } from './FormEditor';
+import type { BodyMatch } from './CodeEditor';
+import type { JsonRange } from '../lib/json-inspection';
 
 const CodeEditor = lazy(() => import('./CodeEditor'));
 
@@ -32,9 +34,51 @@ function RequestEditorContent({ model, temporary = false, environment, service, 
   baseUrl?: string; copyCurl?: () => Promise<void>; variables?: ReactNode; onTemporaryRequest?: () => void;
 }) {
   const [tab, setTab] = useState(model.request?.bodyType !== 'none' ? 'body' : 'query');
+  const [bodySearchOpen, setBodySearchOpen] = useState(false);
+  const [bodySearch, setBodySearch] = useState('');
+  const [activeBodyMatch, setActiveBodyMatch] = useState(-1);
+  const bodySearchInput = useRef<HTMLInputElement>(null);
+  const [bodyReveal, setBodyReveal] = useState<JsonRange>();
   const menu = useRef<HTMLDetailsElement>(null);
   const { request, execution } = model;
+  const bodyType = request?.bodyType ?? 'none';
+  const bodyValue = request?.body ?? '';
+  const bodySearchMatches = useMemo<BodyMatch[]>(() => {
+    if (!bodySearchOpen || !bodySearch || !['json', 'text'].includes(bodyType)) return [];
+    const expression = new RegExp(bodySearch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    const matches: BodyMatch[] = [];
+    for (const match of bodyValue.matchAll(expression)) {
+      if (matches.length >= 1000) break;
+      matches.push({ from: match.index!, to: match.index! + match[0].length });
+    }
+    return matches;
+  }, [bodySearch, bodySearchOpen, bodyType, bodyValue]);
+  useEffect(() => {
+    setActiveBodyMatch(-1);
+    setBodyReveal(undefined);
+  }, [bodySearch, bodySearchOpen, bodyType, bodyValue]);
+  const closeBodySearch = () => {
+    setBodySearchOpen(false);
+    setBodySearch('');
+    setBodyReveal(undefined);
+  };
+  const openBodySearch = () => {
+    setTab('body');
+    setBodySearchOpen(true);
+    requestAnimationFrame(() => bodySearchInput.current?.focus());
+  };
+  const revealBodyMatch = (index: number) => {
+    const match = bodySearchMatches[index];
+    if (!match) return;
+    setActiveBodyMatch(index);
+    setBodyReveal(match);
+  };
   if (!request) return null;
+  const moveBodyMatch = (direction: -1 | 1) => {
+    if (!bodySearchMatches.length) return;
+    const current = activeBodyMatch < 0 ? (direction === 1 ? -1 : 0) : activeBodyMatch;
+    revealBodyMatch((current + direction + bodySearchMatches.length) % bodySearchMatches.length);
+  };
   const update = (patch: Partial<RequestDefinition>) => model.updateRequest(patch);
   const canEdit = temporary || !!environment;
   const tabs = [
@@ -57,7 +101,15 @@ function RequestEditorContent({ model, temporary = false, environment, service, 
       model.setNotice('复制失败，请点击请求体后按 Ctrl/Cmd+A 全选，再按 Ctrl/Cmd+C 复制。');
     }
   };
-  return <section className="request-editor" aria-label="请求编辑">
+  return <section className="request-editor" aria-label="请求编辑" onKeyDown={event => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f' && ['json', 'text'].includes(request.bodyType)) {
+      event.preventDefault();
+      openBodySearch();
+    } else if (event.key === 'Escape' && bodySearchOpen) {
+      event.preventDefault();
+      closeBodySearch();
+    }
+  }}>
     {environment?.isProduction && <p className="warning-line">当前为生产环境；发送前需再次确认。取消请求不代表回滚。</p>}
     <div className="url-bar">
       <select className={`method-${request.method}`} aria-label="请求方法" value={request.method} onChange={e => update({ method: e.target.value })}>{['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'].map(m => <option key={m}>{m}</option>)}</select>
@@ -87,6 +139,7 @@ function RequestEditorContent({ model, temporary = false, environment, service, 
         {copyCurl && <button type="button" className="icon-button request-curl-copy" aria-label="复制脱敏 cURL" title="复制脱敏 cURL" disabled={!desktop || !canEdit || model.busy} onClick={() => void copyCurl()}><Copy size={14} aria-hidden="true" />复制 cURL</button>}
         <button type="button" className="icon-button timeout-trigger" aria-label={`超时 ${Math.round(request.timeoutMs / 1000)}s`} title="设置请求超时" disabled={!canEdit || model.busy} onClick={() => { if (menu.current) menu.current.open = true; }}><Clock3 size={14} aria-hidden="true" />{Math.round(request.timeoutMs / 1000)}s</button>
         {tab === 'body' && ['json', 'text'].includes(request.bodyType) && <button type="button" className="icon-button request-body-copy" aria-label="复制请求体" title="复制完整请求体（保留原文与变量占位符）" disabled={!request.body.length || model.busy} onClick={() => void copyBody()}><Copy size={14} aria-hidden="true" />复制</button>}
+        {tab === 'body' && ['json', 'text'].includes(request.bodyType) && <button type="button" className="icon-button" aria-label="查找请求体" title="查找请求体 · Ctrl/Cmd+F" aria-expanded={bodySearchOpen} onClick={() => bodySearchOpen ? closeBodySearch() : openBodySearch()}><Search size={14} aria-hidden="true" /></button>}
         {tab === 'body' && request.bodyType === 'json' && <button className="icon-button" aria-label="格式化 JSON" title="格式化 JSON · 去除 null 字段和末尾多余逗号" disabled={!canEdit || model.busy} onClick={formatBody}><WandSparkles size={14} /></button>}
         <details className="request-menu" ref={menu} onBlur={event => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) closeMenu();
@@ -103,6 +156,15 @@ function RequestEditorContent({ model, temporary = false, environment, service, 
         </details>
       </div>
     </div>
+    {bodySearchOpen && tab === 'body' && ['json', 'text'].includes(request.bodyType) && <div className="request-search">
+      <input ref={bodySearchInput} autoFocus type="search" aria-label="搜索请求体" placeholder="查找 JSON / 文本" value={bodySearch} onChange={event => setBodySearch(event.target.value)} />
+      {bodySearch && <span role="status"><span>{bodySearchMatches.length} 处匹配</span>{activeBodyMatch >= 0 && <small aria-label={`当前第 ${activeBodyMatch + 1} 处匹配`}>{activeBodyMatch + 1}/{bodySearchMatches.length}</small>}</span>}
+      {bodySearch && <>
+        <button type="button" className="icon-button" aria-label="上一个请求体匹配" title="上一个匹配" disabled={!bodySearchMatches.length} onClick={() => moveBodyMatch(-1)}><ChevronUp size={14} /></button>
+        <button type="button" className="icon-button" aria-label="下一个请求体匹配" title="下一个匹配" disabled={!bodySearchMatches.length} onClick={() => moveBodyMatch(1)}><ChevronDown size={14} /></button>
+      </>}
+      <button type="button" className="icon-button" aria-label="关闭请求体查找" title="关闭查找 · Esc" onClick={closeBodySearch}><X size={13} /></button>
+    </div>}
     {!canEdit && <p className="warning-line">请先选择环境再编辑请求参数、鉴权与正文；接口路径在所有环境共用。{onTemporaryRequest && <button className="text-button" onClick={onTemporaryRequest}>没有环境？临时调试</button>}</p>}
     <fieldset className={`editor-content ${tab === 'body' && ['json', 'text'].includes(request.bodyType) ? 'body-content' : ''}`} role="tabpanel" aria-label={tabLabel} disabled={!canEdit || model.busy}>
       {tab === 'query' && <PairsEditor value={request.query} onChange={query => update({ query })} />}
@@ -112,7 +174,7 @@ function RequestEditorContent({ model, temporary = false, environment, service, 
         ? <div className="table-empty">此请求不发送正文。在上方选择正文类型后开始编辑。</div>
         : request.bodyType === 'form' || request.bodyType === 'multipart'
           ? <FormEditor key={request.id} value={request.form ?? []} multipart={request.bodyType === 'multipart'} onChange={form => update({ form })} pickFile={desktop ? model.pickFile : undefined} disabled={model.busy} />
-          : <Suspense fallback={<div className="table-empty">正在加载正文编辑器…</div>}><CodeEditor value={request.body} isJson={request.bodyType === 'json'} disabled={!canEdit || model.busy} onChange={body => update({ body })} /></Suspense>)}
+          : <Suspense fallback={<div className="table-empty">正在加载正文编辑器…</div>}><CodeEditor value={request.body} isJson={request.bodyType === 'json'} disabled={!canEdit || model.busy} onChange={body => update({ body })} matches={bodySearchMatches} reveal={bodyReveal} /></Suspense>)}
       {tab === 'variables' && variables}
     </fieldset>
   </section>;

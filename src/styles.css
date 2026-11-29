@@ -380,8 +380,14 @@ kbd { font: 10px "Segoe UI", sans-serif; border: 1px solid #3b3d4d; border-radiu
 .service-settings-body { padding: 0 16px 18px; }
 .response-search { display: flex; align-items: center; gap: 8px; padding: 5px 0; color: #a8b0c4; font-size: 11px; flex-shrink: 0; }
 .response-search input { width: 240px; max-width: 50%; font-size: 12px; padding: 5px 8px; }
-.response-search > button { margin-left: auto; }
+.response-search-position { margin-left: 2px; font-variant-numeric: tabular-nums; }
+.response-search > button { margin-left: 0; }
+.response-search > button.response-search-close { margin-left: auto; }
 .response-search > span { overflow-wrap: anywhere; }
+.request-search { display: flex; align-items: center; gap: 8px; padding: 5px 0; color: #a8b0c4; font-size: 11px; flex-shrink: 0; }
+.request-search input { width: 240px; max-width: 50%; font-size: 12px; padding: 5px 8px; }
+.request-search small { margin-left: 4px; font-variant-numeric: tabular-nums; }
+.request-search > span { overflow-wrap: anywhere; }
 .form-fields textarea { color: inherit; resize: vertical; min-height: 140px; font: 12px/1.7 Consolas, monospace; }
 @media (max-width: 1200px) { .request-tab-actions > small { display: none; } }
 @media (max-width: 1100px) { .project-select .color-select-trigger { max-width: 140px; } .environment-select .color-select-trigger { max-width: 155px; } .response-metrics { gap: 8px; } .response-environment { max-width: 100px; } }

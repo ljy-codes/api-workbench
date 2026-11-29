@@ -1,5 +1,5 @@
-import { lazy, Suspense, useMemo, useRef, useState } from 'react';
-import { Braces, Check, ChevronsDownUp, ChevronsUpDown, Clock3, Copy, Crosshair, Info, LoaderCircle, Search, Trash2, X } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Braces, Check, ChevronDown, ChevronUp, ChevronsDownUp, ChevronsUpDown, Clock3, Copy, Crosshair, Info, LoaderCircle, Search, Trash2, X } from 'lucide-react';
 import type { Execution } from '../hooks/useWorkbench';
 import type { ResponseBaseline } from '../hooks/useResponseBaselines';
 import { useJsonDocument } from '../hooks/useJsonDocument';
@@ -24,6 +24,7 @@ export function ResponsePanel({ execution, onClear, baseline, onSaveBaseline, on
   const [copyError, setCopyError] = useState('');
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [activeMatch, setActiveMatch] = useState(-1);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [selectedPath, setSelectedPath] = useState<JsonPath>();
@@ -49,10 +50,26 @@ export function ResponsePanel({ execution, onClear, baseline, onSaveBaseline, on
     }
     return { matches, count: matches.length, capped: matches.length === 1000 };
   }, [body, search, showCode, searchOpen]);
+  useEffect(() => {
+    setActiveMatch(-1);
+    if (searchOpen) setReveal(undefined);
+  }, [response?.executionId, search, searchOpen]);
   const closeSearch = () => { setSearchOpen(false); setSearch(''); };
   const openSearch = () => {
     setTab('body'); if (!showCode) setFormat('json');
     setSearchOpen(true); searchInput.current?.focus();
+  };
+  const revealSearchMatch = (index: number) => {
+    const match = found.matches[index];
+    if (!match) return;
+    setActiveMatch(index);
+    setReveal(match);
+  };
+  const moveSearchMatch = (direction: -1 | 1) => {
+    if (!found.matches.length) return;
+    const current = activeMatch < 0 ? (direction === 1 ? -1 : 0) : activeMatch;
+    const next = (current + direction + found.matches.length) % found.matches.length;
+    revealSearchMatch(next);
   };
   const locatePath = (path: JsonPath) => {
     const range = jsonRange(document.formatted, path);
@@ -111,8 +128,12 @@ export function ResponsePanel({ execution, onClear, baseline, onSaveBaseline, on
       {tab === 'body' ? <>
         {searchOpen && showCode && <div className="response-search">
           <input ref={searchInput} autoFocus type="search" aria-label="搜索响应正文" placeholder="查找 JSON / 文本" value={search} onChange={e => setSearch(e.target.value)} />
-          {search && <span role="status">{found.capped ? '至少 ' : ''}{found.count} 处匹配{found.capped ? '（仅高亮前 1000 处）' : ''}</span>}
-          <button className="icon-button" aria-label="关闭响应查找" title="关闭查找 · Esc" onClick={closeSearch}><X size={13} /></button>
+          {search && <span role="status"><span>{found.capped ? '至少 ' : ''}{found.count} 处匹配{found.capped ? '（仅高亮前 1000 处）' : ''}</span>{activeMatch >= 0 && <small className="response-search-position" aria-label={`当前第 ${activeMatch + 1} 处匹配`}>{activeMatch + 1}/{found.count}</small>}</span>}
+          {search && <>
+            <button type="button" className="icon-button" aria-label="上一个响应匹配" title="上一个匹配" disabled={!found.count} onClick={() => moveSearchMatch(-1)}><ChevronUp size={14} /></button>
+            <button type="button" className="icon-button" aria-label="下一个响应匹配" title="下一个匹配" disabled={!found.count} onClick={() => moveSearchMatch(1)}><ChevronDown size={14} /></button>
+          </>}
+          <button className="icon-button response-search-close" aria-label="关闭响应查找" title="关闭查找 · Esc" onClick={closeSearch}><X size={13} /></button>
         </div>}
         {canInspect && format === 'json' && inspectorOpen && <JsonInspector value={document.value} text={body} selectedPath={selectedPath} onLocate={range => editor.current?.revealRange(range)} />}
         {format === 'table' && canInspect ? <Suspense fallback={<div className="table-empty">正在加载数组…</div>}><JsonArrayTable value={document.value} onLocate={locatePath} /></Suspense>
