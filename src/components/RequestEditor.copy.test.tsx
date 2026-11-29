@@ -74,6 +74,21 @@ it('复制当前 JSON 完整草稿，忽略选区和折叠，保持缩进、变�
   expect(screen.queryByRole('button', { name: '复制请求体' })).toBeNull();
 });
 
+it('请求体搜索显示匹配计数，并用上下箭头定位前后匹配', async () => {
+  const body = '{\n  "name": "alpha",\n  "nested": "alpha"\n}';
+  loadBody(body, 'json');
+  const view = await openEditor();
+  fireEvent.click(screen.getByRole('button', { name: '查找请求体' }));
+  fireEvent.change(screen.getByRole('searchbox', { name: '搜索请求体' }), { target: { value: 'alpha' } });
+  expect(screen.getByText('2 处匹配')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '下一个请求体匹配' }));
+  await waitFor(() => expect(view.state.selection.main.from).toBe(body.indexOf('alpha')));
+  fireEvent.click(screen.getByRole('button', { name: '下一个请求体匹配' }));
+  await waitFor(() => expect(view.state.selection.main.from).toBe(body.lastIndexOf('alpha')));
+  fireEvent.click(screen.getByRole('button', { name: '上一个请求体匹配' }));
+  await waitFor(() => expect(view.state.selection.main.from).toBe(body.indexOf('alpha')));
+});
+
 it.each([
   ['json', '{\n  "unfinished": "{{value}}",\n'],
   ['text', '  第一行 {{userId}}\nsecond line\n\n'],
