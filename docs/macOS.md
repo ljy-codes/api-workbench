@@ -1,6 +1,6 @@
 # EnvDock macOS 适配
 
-当前功能基线为 共享 main / macOS **v2.0.4**。两端业务功能由同一套 React、TypeScript 和 Rust/Tauri 共享源码提供；跨版本功能逐项对照见 [macOS / Windows 功能对照](macOS-feature-matrix.md)。
+当前功能基线为 共享 main / macOS **v3.0.0**；Windows 共享源码候选为 **v3.0.1**。两端业务功能由同一套 React、TypeScript 和 Rust/Tauri 共享源码提供；跨版本功能逐项对照见 [macOS / Windows 功能对照](macOS-feature-matrix.md)。
 
 ## 源码分析
 
@@ -59,8 +59,8 @@ macOS 保留 Windows 版本的项目、环境、接口、请求、响应、导�
 
 ## 本次交付
 
-macOS 2.0.4 使用 B「双舱桥」图标和共享 main 功能基线，SQLite schema、Bundle ID、数据目录与钥匙串服务保持兼容。
+macOS 3.0.0 使用 B「双舱桥」图标和共享 main 大版本功能基线，SQLite schema、Bundle ID、数据目录与钥匙串服务保持兼容。
 
-构建输出为 `src-tauri/target/release/bundle/`（Intel）与 `src-tauri/target/aarch64-apple-darwin/release/bundle/`（arm64）。整理后的当前交付存于本机 `交付产品/EnvDock-macOS-2.0.4/`，包含 DMG、校验文件、许可证、构建与验证信息。
+构建输出为 `src-tauri/target/release/bundle/`（Intel）与 `src-tauri/target/aarch64-apple-darwin/release/bundle/`（arm64）。整理后的当前交付存于本机 `交付产品/EnvDock-macOS-3.0.0/`，包含 DMG、校验文件、许可证、构建与验证信息。
 
 Intel 版本必须完成安装启动验证；arm64 需在 Apple Silicon 设备上完成最终启动验收。具体结果以交付目录的 `VERIFICATION.json` 为准。

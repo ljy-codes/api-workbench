@@ -103,7 +103,7 @@ export default function RequestHistoryDialog({ entries, projectName, busy, onClo
   const compared = useMemo(() => compareIds.map(id => entries.find(entry => entry.id === id)).filter((entry): entry is RequestHistoryEntry => !!entry), [compareIds, entries]);
   const environments = [...new Map(entries.map(entry => [entry.environmentId, entry.environmentName])).entries()];
   return <Dialog title={`请求时间线${projectName ? ` · ${projectName}` : ''}`} onClose={onClose} wide className="request-history-dialog">
-    <p className="history-intro">仅当前应用会话；关闭应用即清空。全工作区最多 50 条 / 16 MiB，自动淘汰最旧记录。这里展示当前项目，勾选两条可比较响应。</p>
+    <p className="history-intro">记录保存在本机应用空间，关闭应用后仍可恢复；清理数据时会一并删除。全工作区最多 50 条 / 4 MiB 持久化容量，自动淘汰最旧记录。这里展示当前项目，勾选两条可比较响应。</p>
     <div className="history-layout">
       <aside className="history-sidebar" aria-label="执行记录列表">
         <input autoFocus type="search" aria-label="搜索执行记录" placeholder="接口、路径、服务或环境" value={search} onChange={event => setSearch(event.target.value)} />

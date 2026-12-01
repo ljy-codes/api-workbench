@@ -1,6 +1,15 @@
 import type { Pair, RequestDefinition, RequestHistoryEntry, Workspace } from '../types';
 import { resolveRequest, updateEnvironmentRequest } from './environment';
 
+/**
+ * Request history is deliberately kept separate from the workspace database.
+ * It is a local, recoverable timeline and must never be sent to a remote
+ * service. Keeping a small persisted projection also prevents a large response
+ * from inflating the workbench's React state after an app restart.
+ */
+export const HISTORY_STORAGE_KEY = 'envdock.request-history.v1';
+const PERSISTED_HISTORY_LIMITS = { maxEntries: 50, maxBytes: 4 * 1024 * 1024 };
+
 const credentialKey = /auth|cookie|token|secret|passw|passwd|credential|api.?key|access.?key|session|密码|密钥/i;
 const variableReference = /^(?:(?:Bearer|Basic)\s+)?\{\{[^{}\r\n]+\}\}$/i;
 
@@ -38,6 +47,59 @@ export function appendHistory(entries: RequestHistoryEntry[], entry: RequestHist
     used += size;
   }
   return next;
+}
+
+function browserStorage(): Storage | null {
+  try {
+    return typeof window !== 'undefined' && window.localStorage ? window.localStorage : null;
+  } catch {
+    // Private browsing and locked-down WebViews can throw on localStorage
+    // access. History remains available for the current session in that case.
+    return null;
+  }
+}
+
+/** Load the most recent valid history entries from the local WebView store. */
+export function loadPersistedHistory(): RequestHistoryEntry[] {
+  const storage = browserStorage();
+  if (!storage) return [];
+  try {
+    const raw = storage.getItem(HISTORY_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.reduce<RequestHistoryEntry[]>((entries, value) => {
+      if (!value || typeof value !== 'object') return entries;
+      const candidate = value as Partial<RequestHistoryEntry>;
+      if (typeof candidate.id !== 'string' || typeof candidate.projectId !== 'string'
+        || !candidate.request || typeof candidate.request !== 'object') return entries;
+      return appendHistory(entries, candidate as RequestHistoryEntry, PERSISTED_HISTORY_LIMITS);
+    }, []);
+  } catch {
+    return [];
+  }
+}
+
+/** Persist only the bounded local projection; failures never block a request. */
+export function persistHistory(entries: RequestHistoryEntry[]): void {
+  const storage = browserStorage();
+  if (!storage) return;
+  try {
+    let bounded: RequestHistoryEntry[] = [];
+    for (const entry of entries) {
+      bounded = appendHistory(bounded, entry, PERSISTED_HISTORY_LIMITS);
+    }
+    storage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(bounded));
+  } catch {
+    // Quota and storage permission errors are intentionally non-fatal. The
+    // in-memory timeline still remains available and can be exported.
+  }
+}
+
+export function clearPersistedHistory(): void {
+  const storage = browserStorage();
+  if (!storage) return;
+  try { storage.removeItem(HISTORY_STORAGE_KEY); } catch { /* best effort */ }
 }
 
 export function restoreHistoryDraft(workspace: Workspace, entry: RequestHistoryEntry): Workspace {

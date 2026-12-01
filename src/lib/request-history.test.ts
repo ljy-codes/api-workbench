@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RequestHistoryEntry } from '../types';
 import { demoWorkspace } from './workspace';
-import { appendHistory, historyRequestSnapshot, restoreHistoryDraft } from './request-history';
+import { appendHistory, historyRequestSnapshot, loadPersistedHistory, persistHistory, restoreHistoryDraft } from './request-history';
 import { resolveRequest } from './environment';
 
 function entry(id = 'run'): RequestHistoryEntry {
@@ -14,6 +14,15 @@ function entry(id = 'run'): RequestHistoryEntry {
 }
 
 describe('受限会话时间线', () => {
+  it('在本机 WebView 中持久化并恢复有界时间线', () => {
+    localStorage.clear();
+    const latest = entry('latest');
+    persistHistory([latest, entry('older')]);
+    expect(loadPersistedHistory().map(item => item.id)).toEqual(['latest', 'older']);
+    localStorage.setItem('envdock.request-history.v1', '{broken');
+    expect(loadPersistedHistory()).toEqual([]);
+  });
+
   it('快照仅包含提交的当前环境，后续编辑不能更改历史', () => {
     const request = demoWorkspace().requests[0];
     request.environmentConfigs = { other: { query: [], headers: [], bodyType: 'text', body: 'other-secret', timeoutMs: 1 } };

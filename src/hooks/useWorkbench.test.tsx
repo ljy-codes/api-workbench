@@ -19,7 +19,7 @@ beforeEach(() => {
   vi.mocked(api.cancel).mockResolvedValue(undefined);
   vi.mocked(api.save).mockImplementation(async workspace => ({ ...workspace, revision: workspace.revision + 1 }));
 });
-afterEach(cleanup);
+afterEach(() => { localStorage.clear(); cleanup(); });
 describe('IPC、快照与并发', () => {
   it('运行期间继续编辑和切换环境，历史仍属于原环境及提交内容', async () => {
     const pending = deferred<ResponseData>();

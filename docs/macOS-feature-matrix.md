@@ -1,6 +1,6 @@
 # EnvDock macOS / Windows 功能对照
 
-本表记录共同的业务能力与两个操作系统各自的验收边界。`main` 是功能主线，`windows` 与 `macos` 实现系统适配；**功能和图标必须一致，系统实现方式不要求相同**。既有发布基线是 Windows `v2.0.1` 与 macOS `v2.0.0`；源码更新后必须重新核对，不能仅凭沿用版本说明宣称验证完成。
+本表记录共同的业务能力与两个操作系统各自的验收边界。`main` 是功能主线，`windows` 与 `macos` 实现系统适配；**功能和图标必须一致，系统实现方式不要求相同**。既有 Windows 发布基线是 `v2.0.1`；本次 macOS 大版本基线为 `v3.0.0`，Windows `v3.0.1` 仅代表共享源码候选。源码更新后必须重新核对，不能仅凭沿用版本说明宣称验证完成。
 
 ## 共同业务能力
 
@@ -18,7 +18,7 @@
 | 1.8 | 浅色、深色、系统、石墨黑四主题；请求/响应底色和语法色；旧主题回退 | 两端必须提供；共享测试与平台验收共同确认 | `src/components/SettingsPanel.tsx`, `src/lib/preferences.ts`, `src/themes.css` |
 | 1.8.1 | 直接 Bearer Token、完整变量引用、非法混合花括号/控制字符拒绝 | 两端必须提供；共享测试与平台验收共同确认 | `src/components/AuthEditor.tsx`, `src-tauri/src/engine/auth.rs`, `src-tauri/src/store.rs`, `src-tauri/src/engine/tests/v02.rs` |
 | 2.0.1 / 2.0.0 | 快捷键监听稳定化、工作台派生数据记忆化、渲染异常恢复、测试环境兼容、主题弱化文字、启动错误诊断、CSP 加固和版本校验 | 共享行为一致；构建、数据目录和系统适配分别验收 | `src/App.tsx`, `src/hooks/useWorkbench.ts`, `src/components/ErrorBoundary.tsx`, `src/test/setup.ts`, `src-tauri/src/lib.rs`, `src-tauri/tauri.conf.json`, `scripts/check-version.mjs` |
-| macOS 2.0.4 / Windows 2.0.5 源码候选 | B「双舱桥」统一图标；共享主线同步；平台路径检查、测试密钥和窗口/构建实现分别保留 | 源码与品牌资源需通过跨分支校验；Windows 新安装包仍待目标系统构建与验收 | `assets/brand/mark.svg`, `assets/brand/exports.json`, `scripts/check-platform-parity.mjs`, `src-tauri/src/platform_paths.rs` |
+| macOS 3.0.0 / Windows 3.0.1 源码候选 | 大版本 UI 工作流、B「双舱桥」统一图标、搜索定位、共享主线同步；平台路径检查、测试密钥和窗口/构建实现分别保留 | macOS 在本机完成 Intel 验收；Windows 3.0.1 仍待目标系统构建与验收，既有 Windows 2.0.1 Release 不改动 | `src/App.tsx`, `src/styles.css`, `assets/brand/mark.svg`, `scripts/check-platform-parity.mjs`, `src-tauri/src/platform_paths.rs` |
 
 ## 统一品牌图标
 
