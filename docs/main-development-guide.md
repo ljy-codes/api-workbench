@@ -21,6 +21,18 @@
 
 系统实现可以不同。WebKit 与 WebView2、Keychain 与 DPAPI、`.app/.dmg` 与 NSIS、路径和窗口 API 都属于平台适配，不要求 Windows 使用 Mac 的技术，也不要求 Mac 使用 Windows 的技术。
 
+## 功能清单
+
+| 功能 | 必须一致的用户行为 | macOS 实现 | Windows 实现建议 |
+| --- | --- | --- | --- |
+| 工作区 | 项目、服务、目录、接口、环境、变量的增删改查、排序和作用域规则一致 | React/TypeScript + Tauri IPC + SQLite | 可继续使用 React/Tauri，也可在重写端使用 WinUI/WebView2；保持同一 DTO 和迁移结果 |
+| 请求编辑 | 方法、URL、Query、Headers、鉴权、JSON/文本/表单/multipart、环境覆盖和预览一致 | 共享请求编辑器；文件路径由 macOS 适配层校验 | 使用 Windows 路径与文件 API，拒绝越权路径并保持错误分类一致 |
+| 执行安全 | 生产确认、变量解析、敏感值脱敏、超时、取消、响应上限、重定向不跟随和不自动重试一致 | Rust reqwest + WebKit 前端 | Rust reqwest 或等价 HTTP 客户端；写请求不得隐式重放 |
+| 响应分析 | 状态、Headers、正文、JSON 折叠/表格、搜索上下定位、差异、诊断和传输大小一致 | Rust 诊断 DTO + CodeMirror/Worker | UI 技术可重写，必须消费同一诊断语义和响应限制 |
+| 请求历史 | 本机有界持久化、项目/环境筛选、响应对比、恢复草稿、敏感字段不复活一致 | WebView 本机存储 + SQLite 响应缓存 | 可改用 Windows 本地存储，但容量、脱敏和恢复规则一致 |
+| 导入导出 | cURL/OpenAPI/JSON 工具、导入格式、导出脱敏和兼容错误一致 | 共享 TypeScript 适配器 | 可使用原生文件选择器，格式与共享适配器保持一致 |
+| 品牌和状态 | B「双舱桥」图标、环境风险、保存/运行状态、Orbit/Blueprint/Pulse 信息层级一致 | `.app/.dmg`、WebKit 窗口和 Keychain | `.exe`/NSIS、WebView2 窗口和 DPAPI；图标母版与状态语义不能变 |
+
 ## 推荐实现方式
 
 共享功能推荐继续使用 React + TypeScript、Rust/Tauri、SQLite 和共享 DTO；平台代码放在明确的 adapter、条件编译或平台配置中。Windows 重写时可以选择适合 Windows 的 UI、WebView2、DPAPI、安装器和文件 API，只要对外行为通过同一功能契约。
