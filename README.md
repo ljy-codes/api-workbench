@@ -12,7 +12,7 @@
 
 系统 API、密钥设施、数据路径、窗口、签名与打包的实现方式可以不同。功能行为、数据契约和图标保持一致。完整规则见 [分支与版本规定](docs/platform-branch-and-version-policy.md)。
 
-macOS 本次版本为 **2.0.2**，采用 B「双舱桥」图标，详见 [macOS 2.0.2 发布说明](docs/releases/v2.0.2-macos.md)。Windows 当前已发布安装包为 **2.0.1**；新图标源码已经准备同步，重新构建及系统验收由 Windows 构建端完成。版本采用 macOS 偶数修订号、Windows 奇数修订号，不能仅凭版本数字判断功能差异。
+macOS 本次大版本为 **3.0.0**，采用 B「双舱桥」图标与升级后的 Orbit / Blueprint / Pulse 工作流，详见 [macOS 3.0.0 发布说明](docs/releases/v3.0.0-macos.md)。Windows 当前已发布安装包仍为 **2.0.1**；共享功能主线候选为 3.0.0，Windows 源码候选为 **3.0.1**，重新构建及系统验收由 Windows 构建端完成。版本采用 macOS 偶数修订号、Windows 奇数修订号，不能仅凭版本数字判断功能差异。
 
 各平台保留一个最新 Release。源码放仓库根目录，交付物放本机 `交付产品/`（不提交源码仓库）；旧源码通过 Git 历史追溯。
 

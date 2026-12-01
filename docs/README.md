@@ -5,13 +5,14 @@
 ## 当前文档
 
 - [统一 B 图标](brand-identity.md)：唯一 SVG 母版、三端导出和 SHA-256 校验。
-- [macOS 2.0.4 发布说明](releases/v2.0.4-macos.md)：统一 B 图标、主线同步与 Mac 交付边界。
+- [macOS 3.0.0 发布说明](releases/v3.0.0-macos.md)：大版本 UI 工作流、统一 B 图标、主线同步与 Mac 交付边界。
 - [共享契约](contract.md)：TypeScript / Rust DTO、IPC 和数据边界。
 - [GitHub 分支与版本规定](platform-branch-and-version-policy.md)：三条长期分支、版本号、标签和 Release 规则。
 - [macOS 适配](macOS.md)：构建、数据目录、钥匙串和平台限制。
 - [macOS / Windows 功能对照](macOS-feature-matrix.md)：当前版本功能一致性和平台差异。
 - [Windows 2.0.1 发布说明](releases/v2.0.1.md)：当前 Windows 版本变更和交付信息。
 - [总体方案](总体方案.md)：历史设计基线，不代表当前全部实现。
+- [产品与界面升级建议](ui-vision/2026-11-30-EnvDock产品与界面升级建议.md)：问题抨击、功能优化、系统升级与三套大胆界面构想（附建议图）。
 
 ## 维护规则
 

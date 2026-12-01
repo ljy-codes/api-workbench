@@ -7,7 +7,7 @@ import { cleanRequestBodies, executionKey, resolveRequest, updateEnvironmentRequ
 import { unifyServiceAddresses } from '../lib/service-addresses';
 import type { ImportBundle, TransferSelection } from '../lib/transfer';
 import type { OpenApiPreview } from '../lib/openapi';
-import { appendHistory, historyRequestSnapshot, restoreHistoryDraft } from '../lib/request-history';
+import { appendHistory, clearPersistedHistory, historyRequestSnapshot, loadPersistedHistory, persistHistory, restoreHistoryDraft } from '../lib/request-history';
 import { executionDiagnostics } from '../lib/request-diagnostics';
 import { addClosedTabs, discardClosedTab, nextClosedTab, removeInvalidClosedTabs, type ClosedTab } from '../lib/closed-tabs';
 
@@ -26,8 +26,8 @@ export function useWorkbench() {
   const [executions, setExecutions] = useState<Record<string, Execution>>({});
   const [preview, setPreview] = useState<Preview | null>(null);
   const [temporary, setTemporary] = useState<Record<string, Pair[]>>({});
-  const [history, setHistory] = useState<RequestHistoryEntry[]>([]);
-  const historyRef = useRef<RequestHistoryEntry[]>([]);
+  const [history, setHistory] = useState<RequestHistoryEntry[]>(loadPersistedHistory);
+  const historyRef = useRef<RequestHistoryEntry[]>(history);
   const historyEpoch = useRef(0);
   const projectHistoryEpoch = useRef(new Map<string, number>());
   const lock = useRef(false);
@@ -39,6 +39,7 @@ export function useWorkbench() {
   const putHistory = (next: RequestHistoryEntry[]) => {
     historyRef.current = next;
     setHistory(next);
+    persistHistory(next);
   };
   const clearHistory = (projectId?: string) => {
     if (projectId) {
@@ -47,6 +48,7 @@ export function useWorkbench() {
     } else {
       historyEpoch.current++;
       putHistory([]);
+      clearPersistedHistory();
     }
   };
   const putExecutions = (change: (value: Record<string, Execution>) => Record<string, Execution>) => {

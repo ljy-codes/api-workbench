@@ -39,6 +39,8 @@ export function ResponsePanel({ execution, onClear, baseline, onSaveBaseline, on
   const body = format === 'text' ? response?.body ?? '' : document.formatted;
   const canInspect = validJson && !response?.truncated;
   const showCode = format === 'json' || format === 'text';
+  const diagnostics = execution?.diagnostics ?? response?.diagnostics;
+  const outcomeLabel = diagnostics?.outcome === 'response' ? '服务端已返回' : diagnostics?.outcome === 'timeout' ? '请求超时' : diagnostics?.outcome === 'connection' ? '连接失败' : diagnostics?.outcome === 'cancelled' ? '已取消' : diagnostics?.outcome === 'body' ? '正文读取异常' : diagnostics?.outcome === 'validation' ? '请求校验失败' : diagnostics ? '传输异常' : '';
   const found = useMemo(() => {
     if (!search || !showCode || !searchOpen) return { matches: [], count: 0, capped: false };
     const expression = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
@@ -125,6 +127,10 @@ export function ResponsePanel({ execution, onClear, baseline, onSaveBaseline, on
       {response.truncated && <p className="warning-line">响应不完整：超过接收上限，已停止接收。以下仅为已接收内容，大小不代表完整响应。</p>}
       {document.notice && <p className="warning-line">{document.notice}</p>}
       {copyError && <p role="alert">{copyError}</p>}
+      <section className={`response-insight ${response.status >= 400 ? 'response-insight-error' : ''}`} aria-label="响应摘要">
+        <div><strong>响应摘要</strong><span>{response.status < 400 ? '请求已完成' : '服务端返回错误'}</span></div>
+        <div className="response-insight-metrics"><span>{outcomeLabel || '已接收响应'}</span>{diagnostics?.httpVersion && <span>{diagnostics.httpVersion}</span>}{diagnostics?.receivedBytes !== undefined && <span>{formatBytes(diagnostics.receivedBytes)} 传输</span>}<button type="button" className="text-button" onClick={() => setDetailsOpen(true)}>查看网络分析</button></div>
+      </section>
       {tab === 'body' ? <>
         {searchOpen && showCode && <div className="response-search">
           <input ref={searchInput} autoFocus type="search" aria-label="搜索响应正文" placeholder="查找 JSON / 文本" value={search} onChange={e => setSearch(e.target.value)} />
