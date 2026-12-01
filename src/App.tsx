@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Braces, ChevronRight, Columns2, Command, Database, FileJson2, FlaskConical, History, LayoutGrid, Layers3, PanelLeftClose, PanelLeftOpen, Rows2, Save, Settings, Settings2, ShieldCheck, Wrench, X, Zap } from 'lucide-react';
+import { AlertTriangle, Braces, CheckCircle2, ChevronRight, Columns2, Command, Database, FileJson2, FlaskConical, History, LayoutGrid, Layers3, PanelLeftClose, PanelLeftOpen, Radio, Rows2, Save, Settings, Settings2, ShieldCheck, Wrench, X, Zap } from 'lucide-react';
 import { useWorkbench } from './hooks/useWorkbench';
 import { useNativeClose } from './hooks/useNativeClose';
 import { desktop } from './lib/ipc';
@@ -163,6 +163,9 @@ export default function App() {
   if (isTemporary || !desktop || model.busy || model.loading) disabledCommands.add('save');
   if (!model.canRestoreClosedTab || model.busy || model.loading) disabledCommands.add('restore-closed-tab');
   if (isTemporary) disabledCommands.add('toggle-sidebar');
+  const environmentRisk = isTemporary ? 'temporary' : model.environment?.isProduction ? 'production' : model.environment ? 'safe' : 'missing';
+  const environmentLabel = isTemporary ? '临时会话' : model.environment?.name ?? '未选择环境';
+  const signalLabel = model.hasRunning ? '执行中' : model.dirty ? '草稿待保存' : model.environment?.isProduction ? '生产环境' : model.environment ? '环境就绪' : '等待配置';
   return <div className="app-shell">
     <nav className="rail" aria-label="主导航"><button className="brand-mark" aria-label="返回主页" title="主页 · 项目仪表盘" aria-current={page === 'home' ? 'page' : undefined} onClick={() => setPage('home')}><img src="/envdock.svg" alt="EnvDock" width={34} height={34} /></button><div className="rail-nav">{nav.map(({ page: target, label, Icon }) => <button className={`rail-button ${page === target ? 'active' : ''}`} data-page={target} aria-label={label} title={label} aria-current={page === target ? 'page' : undefined} onClick={() => target === 'temporary' ? openTemporary() : setPage(target)} key={target}><Icon size={20} /></button>)}<button className="rail-button" ref={historyButton} aria-label="请求时间线" title="请求时间线 · 查看、对比、恢复与排查包" aria-haspopup="dialog" aria-expanded={historyOpen} onClick={() => setHistoryOpen(true)}><History size={20} /></button><button className="rail-button" aria-label="JSON 工具" title="JSON 工具 · 临时格式化与搜索" aria-haspopup="dialog" aria-expanded={jsonToolsOpen} onClick={() => setJsonToolsOpen(true)}><FileJson2 size={20} /></button><button className="rail-button" ref={devToolsButton} aria-label="临时开发工具箱" title="临时开发工具箱 · URL、Base64、时间戳、JWT" aria-haspopup="dialog" aria-expanded={devToolsOpen} onClick={() => setDevToolsOpen(true)}><Wrench size={20} /></button></div><div className="rail-settings"><button className="rail-button" aria-label="设置" title="设置" onClick={() => setSettingsOpen(true)}><Settings size={19} /></button><span title="原生执行 · 本地数据"><ShieldCheck size={16} /></span></div></nav>
     <div className="app-main">
@@ -175,6 +178,16 @@ export default function App() {
         <WindowControls />
       </header>
       {!desktop && <div className="preview-banner"><FlaskConical size={14} /><span>仅内存预览，桌面版才可保存和发送</span><span className="preview-banner-detail">刷新后数据清空 · 不连接网络</span></div>}
+      <div className={`signal-strip signal-${environmentRisk}`} role="region" aria-live="polite" aria-label="工作区状态">
+        <div className="signal-orbit"><Radio size={13} /><span className="signal-kicker">PULSE</span><strong>{signalLabel}</strong><small>{environmentLabel}</small></div>
+        <div className="signal-blueprint" aria-label="请求执行路径">
+          <span className="signal-step signal-step-done"><CheckCircle2 size={12} />项目</span><span className="signal-arrow">›</span>
+          <span className={model.environment ? 'signal-step signal-step-done' : 'signal-step'}>{model.environment?.isProduction ? <AlertTriangle size={12} /> : <CheckCircle2 size={12} />}环境</span><span className="signal-arrow">›</span>
+          <span className={model.request ? 'signal-step signal-step-done' : 'signal-step'}>{model.request ? <CheckCircle2 size={12} /> : <Radio size={12} />}接口</span><span className="signal-arrow">›</span>
+          <span className={model.execution?.response ? 'signal-step signal-step-done' : 'signal-step'}><Radio size={12} />响应</span>
+        </div>
+        <div className="signal-risk">{model.environment?.isProduction ? <><AlertTriangle size={12} />发送前需确认生产风险</> : model.dirty ? <><AlertTriangle size={12} />修改尚未保存</> : desktop ? <><ShieldCheck size={12} />本地状态已落盘</> : <><FlaskConical size={12} />仅内存状态</>}</div>
+      </div>
       <div className="workspace-layout" style={{ '--sidebar-width': `${sidebarWidth}px` } as CSSProperties}>
         <div className="sidebar-container" hidden={sidebarCollapsed || isTemporary}><Sidebar workspace={model.workspace} selectedId={model.selectedId} onSelect={openRequest} onManage={() => setPage('manage')} onCreate={setCreation} disabled={model.busy || model.loading} /></div>
         {!sidebarCollapsed && !isTemporary && <ResizeHandle label="侧栏宽度" orientation="vertical" value={sidebarWidth} min={200} max={420} onChange={value => updatePreferences({ sidebarWidth: value })} onReset={() => updatePreferences({ sidebarWidth: DEFAULT_PREFERENCES.sidebarWidth })} disabled={model.busy} />}
