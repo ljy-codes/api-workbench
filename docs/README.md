@@ -8,6 +8,7 @@
 - [macOS 3.0.0 发布说明](releases/v3.0.0-macos.md)：大版本 UI 工作流、统一 B 图标、主线同步与 Mac 交付边界。
 - [共享契约](contract.md)：TypeScript / Rust DTO、IPC 和数据边界。
 - [GitHub 分支与版本规定](platform-branch-and-version-policy.md)：三条长期分支、版本号、标签和 Release 规则。
+- [main 开发主线约定](main-development-guide.md)：新功能先在 macOS 实现与验证，Windows 按共享契约执行或重写。
 - [macOS 适配](macOS.md)：构建、数据目录、钥匙串和平台限制。
 - [macOS / Windows 功能对照](macOS-feature-matrix.md)：当前版本功能一致性和平台差异。
 - [Windows 2.0.1 发布说明](releases/v2.0.1.md)：当前 Windows 版本变更和交付信息。
