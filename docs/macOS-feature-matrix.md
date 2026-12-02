@@ -1,6 +1,6 @@
 # EnvDock macOS / Windows 功能对照
 
-本表记录共同的业务能力与两个操作系统各自的验收边界。`main` 是功能主线，`windows` 与 `macos` 实现系统适配；**功能和图标必须一致，系统实现方式不要求相同**。既有 Windows 发布基线是 `v2.0.1`；本次 macOS 大版本基线为 `v3.0.0`，Windows `v3.0.1` 仅代表共享源码候选。源码更新后必须重新核对，不能仅凭沿用版本说明宣称验证完成。
+本表记录共同的业务能力与两个操作系统各自的验收边界。`main` 是功能主线，`windows` 与 `macos` 实现系统适配；**功能和图标必须一致，系统实现方式不要求相同**。既有 Windows 发布基线是 `v2.0.1`；本次 macOS 大版本基线为 `v3.0.0`，Windows 分支在 2026-12-03 清空旧代码，当前为待重建；`v3.0.1` 仅为重建预留号，不是现有可构建候选。源码更新后必须重新核对，不能仅凭沿用版本说明宣称验证完成。
 
 ## 共同业务能力
 
@@ -18,7 +18,7 @@
 | 1.8 | 浅色、深色、系统、石墨黑四主题；请求/响应底色和语法色；旧主题回退 | 两端必须提供；共享测试与平台验收共同确认 | `src/components/SettingsPanel.tsx`, `src/lib/preferences.ts`, `src/themes.css` |
 | 1.8.1 | 直接 Bearer Token、完整变量引用、非法混合花括号/控制字符拒绝 | 两端必须提供；共享测试与平台验收共同确认 | `src/components/AuthEditor.tsx`, `src-tauri/src/engine/auth.rs`, `src-tauri/src/store.rs`, `src-tauri/src/engine/tests/v02.rs` |
 | 2.0.1 / 2.0.0 | 快捷键监听稳定化、工作台派生数据记忆化、渲染异常恢复、测试环境兼容、主题弱化文字、启动错误诊断、CSP 加固和版本校验 | 共享行为一致；构建、数据目录和系统适配分别验收 | `src/App.tsx`, `src/hooks/useWorkbench.ts`, `src/components/ErrorBoundary.tsx`, `src/test/setup.ts`, `src-tauri/src/lib.rs`, `src-tauri/tauri.conf.json`, `scripts/check-version.mjs` |
-| macOS 3.0.0 / Windows 3.0.1 源码候选 | 大版本 UI 工作流、B「双舱桥」统一图标、搜索定位、共享主线同步；平台路径检查、测试密钥和窗口/构建实现分别保留 | macOS 在本机完成 Intel 验收；Windows 3.0.1 仍待目标系统构建与验收，既有 Windows 2.0.1 Release 不改动 | `src/App.tsx`, `src/styles.css`, `assets/brand/mark.svg`, `scripts/check-platform-parity.mjs`, `src-tauri/src/platform_paths.rs` |
+| macOS 3.0.0 / Windows 3.0.1 待重建目标 | 大版本 UI 工作流、B「双舱桥」统一图标、搜索定位、共享主线同步；平台路径检查、测试密钥和窗口/构建实现分别保留 | macOS 在本机完成 Intel 验收；Windows 3.0.1 仍待目标系统构建与验收，既有 Windows 2.0.1 Release 不改动 | `src/App.tsx`, `src/styles.css`, `assets/brand/mark.svg`, `scripts/check-platform-parity.mjs`, `src-tauri/src/platform_paths.rs` |
 
 ## 统一品牌图标
 
@@ -62,7 +62,7 @@ npm run build
 | macOS 原生 | WebKit、Keychain、窗口、文件、`.app/.dmg`、Dock 图标 | 在 Mac 构建并完成安装、启动、签名和图标检查 |
 | Apple Silicon | arm64 架构、包签名和实际启动 | 交叉编译可检查构建与架构；启动仍需 M 系列设备 |
 
-当前任务可同步 Windows 的源码和图标，不能在 Mac 上宣称 Windows EXE 已重新构建或实测。原 Windows 已发布包保持原验证状态，等待 Windows 构建机完成新版交付。共享功能以 `main` 为准；平台适配不得因同步丢失已有系统修复。
+当前 Windows 代码已清空，功能表是待恢复的目标，不是当前 Windows 完成情况。全分支检查应失败；只核对 Mac 时显式使用 `--targets macos`。恢复完整主线工程并完成 Windows 原生及成对视觉验收后，才可恢复两端一致声明。不能在 Mac 上宣称 Windows EXE 已重新构建或实测。原 Windows 已发布包保持原验证状态，等待 Windows 构建机完成新版交付。共享功能以 `main` 为准；平台适配不得因同步丢失已有系统修复。
 
 两端共同的产品限制继续适用：HTTP/1、无系统代理/自动重试/自动重定向、非 UTF-8 有损展示、无 OAuth/WebSocket/gRPC/脚本/批量测试。后续新增功能先更新共享代码与本表，再同步平台分支。
 

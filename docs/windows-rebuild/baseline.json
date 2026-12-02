@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "status": "windows-rebuild-pending",
+  "date": "2026-12-03",
+  "productVersion": "3.0.0",
+  "reservedWindowsVersion": "3.0.1",
+  "productCodeMainCommit": "0ea4e3c23181fad193c815248f6241289098f6cc",
+  "macosReferenceCommit": "eb7cefd4d6e3ac34c0bac24bf6c24f96e52e2271",
+  "retiredWindowsCommit": "5015005376c80194cff0d093a452d33ea5ade94c",
+  "executionBaseline": "Use the full main SHA pinned in the cleared windows branch README; this product-code fingerprint does not replace that handoff.",
+  "sha256": {
+    "src/App.tsx": "26ffcbaf90722af77f5b0b9141540a4a4790886d2851ade37298ac06ff816291",
+    "src/styles.css": "032df44bb7e3942e4827eb35d09a6f6aa92abcca63bc941e71992ecf6dbe4e21",
+    "src/themes.css": "b2f1a5d55cdc4696932be04275347a01ef575704e46fab9f38c56bebc5fb9c95",
+    "src/lib/preferences.ts": "30d8a0a337b9b9e1b44b99900e98a697abfc208330fdd7038ad9079810acf1a0",
+    "src/types.ts": "3ef7caf3a316e98d961ac637b057eca65c8608db0e2b1787edb28dbfd3f5e680",
+    "src/lib/ipc.ts": "a8b04c1e4b25d7ecbb673f5624c303af3298ada75191b7ace4133702f2b6f473",
+    "src-tauri/src/models.rs": "38ab053d5f8262e461184279b4229f6d9a43160197798b5e01f1616bed445291",
+    "src-tauri/src/engine.rs": "bab3093f7c8a9ae823a5291426f114f4ebee4a44c2c6003ec73e8911a1622bc5",
+    "src-tauri/src/engine/transport.rs": "ae9c63822ed3d75dd077caf297d8b6ffa120ba02b70141f754ae055249ad31fe",
+    "src-tauri/src/store.rs": "e2ec6e55171c9b84c83881b4918eaf6b5309f7981cfe8857d6a59645932e843e",
+    "assets/brand/mark.svg": "a2334b2104b18539238e076c31214b30a6e10ed539cbf22e2aba98187b3c031c",
+    "assets/brand/exports.json": "afec4c20fdbd8169c87fb2df701a82e71e522bd89ea6a338869d81c696056a5c",
+    "public/envdock.svg": "a2334b2104b18539238e076c31214b30a6e10ed539cbf22e2aba98187b3c031c",
+    "package-lock.json": "921be5b5711b30508fce2ec2d10fc40cb7f30ec70d32b09a805bd63fb1fcb957",
+    "src-tauri/Cargo.lock": "f18c964f4440b976fae2a4c19cafaf981ac2ef1258cd0a90cdb753413a367aa2"
+  },
+  "limitations": [
+    "Windows is intentionally empty and is not buildable or verified.",
+    "Reference fingerprints are from main 3.0.0 before documentation/checker changes; platform app version fields may differ only as specified.",
+    "No paired macOS/Windows visual acceptance evidence is claimed by this manifest."
+  ]
+}
