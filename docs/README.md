@@ -4,6 +4,8 @@
 
 ## 当前文档
 
+- [Windows 重建任务包（执行入口）](windows-rebuild/README.md)：固定技术栈、完整共享实现、界面/功能逐项规格、重建步骤与验收门禁。
+
 - [统一 B 图标](brand-identity.md)：唯一 SVG 母版、三端导出和 SHA-256 校验。
 - [macOS 3.0.0 发布说明](releases/v3.0.0-macos.md)：大版本 UI 工作流、统一 B 图标、主线同步与 Mac 交付边界。
 - [共享契约](contract.md)：TypeScript / Rust DTO、IPC 和数据边界。

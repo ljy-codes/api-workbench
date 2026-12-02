@@ -24,7 +24,7 @@ function fixture(t, legacy = false) {
   git('config', 'user.email', 'test@example.invalid');
   const files = [
     'assets/brand/mark.svg', 'assets/brand/exports.json', 'scripts/generate-brand-assets.py',
-    'package.json', 'tsconfig.json', 'vite.config.ts', 'index.html', 'src/App.tsx', 'src/types.ts', 'src/lib/ipc.ts',
+    '.nvmrc', 'package.json', 'tsconfig.json', 'vite.config.ts', 'index.html', 'src/App.tsx', 'src/types.ts', 'src/lib/ipc.ts',
     'src-tauri/src/models.rs', 'src-tauri/src/engine.rs', 'src-tauri/src/store.rs',
     'src-tauri/src/engine/upload.rs', 'src-tauri/migrations/001_initial.sql',
     'public/envdock.svg', 'src-tauri/icons/icon.png', 'src-tauri/icons/icon.ico',
@@ -37,13 +37,17 @@ function fixture(t, legacy = false) {
   };
   for (const name of files) write(name, `${name}\n`);
   write('package.json', JSON.stringify({ version: '2.0.2', dependencies: { react: '^19' }, devDependencies: { vite: '^7' }, overrides: { nested: { child: '^1' } } }));
+  write('package-lock.json', JSON.stringify({ version: '2.0.2', packages: { '': { version: '2.0.2' }, 'node_modules/react': { version: '19.3.0', integrity: 'sha512-original' } } }));
+  write('src-tauri/Cargo.toml', '[package]\nname = "api-workbench"\nversion = "2.0.2"\n[dependencies]\nreqwest = "0.12"\n');
+  write('src-tauri/Cargo.lock', '[[package]]\nname = "api-workbench"\nversion = "2.0.2"\n\n[[package]]\nname = "reqwest"\nversion = "0.12.28"\nchecksum = "original"\n');
+  write('src-tauri/tauri.conf.json', JSON.stringify({ version: '2.0.2', identifier: 'local.apiworkbench.desktop', app: { windows: [{ width: 1440, height: 940 }], security: { csp: "default-src 'self'" } }, bundle: { targets: ['nsis'] } }));
   write('src-tauri/src/lib.rs', native());
   git('add', '.'); git('commit', '-m', 'baseline');
   git('branch', 'windows'); git('branch', 'macos');
   if (legacy) {
     git('switch', 'macos');
     mkdirSync(path.join(repo, '开发空间'));
-    for (const name of ['assets', 'scripts', 'package.json', 'tsconfig.json', 'vite.config.ts', 'index.html', 'src', 'src-tauri', 'public']) git('mv', name, `开发空间/${name}`);
+    for (const name of ['assets', 'scripts', '.nvmrc', 'package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.ts', 'index.html', 'src', 'src-tauri', 'public']) git('mv', name, `开发空间/${name}`);
     git('commit', '-m', 'legacy directory');
     git('switch', 'main');
   }
@@ -60,6 +64,35 @@ test('matches shared and brand contents across root and legacy directory layouts
   assert.equal(report.ok, true);
   assert.equal(report.targets[1].root, '开发空间/');
   assert.match(report.base.brandSha256['public/envdock.svg'], /^[a-f0-9]{64}$/);
+});
+
+test('permits only app version and bundle differences while rejecting resolved dependency and renderer drift', t => {
+  const { repo, commit } = fixture(t);
+  const lock = { version: '3.0.1', packages: { '': { version: '3.0.1' }, 'node_modules/react': { version: '19.3.0', integrity: 'sha512-original' } } };
+  commit('windows', 'package-lock.json', JSON.stringify(lock));
+  commit('windows', 'src-tauri/Cargo.toml', '[package]\nname = "api-workbench"\nversion = "3.0.1"\n[dependencies]\nreqwest = "0.12"\n');
+  commit('windows', 'src-tauri/Cargo.lock', '[[package]]\nname = "api-workbench"\nversion = "3.0.1"\n\n[[package]]\nname = "reqwest"\nversion = "0.12.28"\nchecksum = "original"\n');
+  const runtime = { version: '3.0.1', identifier: 'local.apiworkbench.desktop', app: { windows: [{ width: 1440, height: 940 }], security: { csp: "default-src 'self'" } }, bundle: { targets: ['app', 'dmg'] } };
+  commit('windows', 'src-tauri/tauri.conf.json', JSON.stringify(runtime));
+  assert.equal(inspectParity({ repo }).ok, true);
+  lock.packages['node_modules/react'].integrity = 'sha512-different';
+  commit('windows', 'package-lock.json', JSON.stringify(lock));
+  assert.ok(inspectParity({ repo }).targets[0].dependencyDifferences.includes('package-lock.json'));
+  commit('windows', 'src-tauri/Cargo.lock', '[[package]]\nname = "api-workbench"\nversion = "3.0.1"\n\n[[package]]\nname = "reqwest"\nversion = "0.13.5"\nchecksum = "original"\n');
+  assert.ok(inspectParity({ repo }).targets[0].dependencyDifferences.includes('src-tauri/Cargo.lock'));
+  runtime.app.windows[0].width = 1200;
+  commit('windows', 'src-tauri/tauri.conf.json', JSON.stringify(runtime));
+  assert.ok(inspectParity({ repo }).targets[0].dependencyDifferences.includes('src-tauri/tauri.conf.json'));
+});
+
+test('an intentionally empty Windows branch fails the release gate instead of reporting parity', t => {
+  const { repo } = fixture(t);
+  execFileSync('git', ['-C', repo, 'switch', 'windows'], { stdio: 'pipe' });
+  execFileSync('git', ['-C', repo, 'rm', '-r', '.']);
+  writeFileSync(path.join(repo, 'README.md'), 'Windows: rebuild pending\n');
+  execFileSync('git', ['-C', repo, 'add', 'README.md']);
+  execFileSync('git', ['-C', repo, 'commit', '-m', 'clear old implementation']);
+  assert.throws(() => inspectParity({ repo }), /package\.json is missing/);
 });
 
 test('detects changed business content even when the file still exists', t => {

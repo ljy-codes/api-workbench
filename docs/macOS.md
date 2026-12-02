@@ -1,6 +1,6 @@
 # EnvDock macOS 适配
 
-当前功能基线为 共享 main / macOS **v3.0.0**；Windows 共享源码候选为 **v3.0.1**。两端业务功能由同一套 React、TypeScript 和 Rust/Tauri 共享源码提供；跨版本功能逐项对照见 [macOS / Windows 功能对照](macOS-feature-matrix.md)。
+当前功能基线为 共享 main / macOS **v3.0.0**；Windows 当前分支已清空等待重建，预留版本为 **v3.0.1**。两端业务功能由同一套 React、TypeScript 和 Rust/Tauri 共享源码提供；跨版本功能逐项对照见 [macOS / Windows 功能对照](macOS-feature-matrix.md)。
 
 ## 源码分析
 

@@ -5,10 +5,11 @@ import { fileURLToPath } from 'node:url';
 
 // Business source and brand assets have one owner: main. Platform adapters may
 // differ, but their public behavior still needs native integration testing.
-const sharedBuildConfig = ['tsconfig.json', 'vite.config.ts', 'index.html'];
+const sharedBuildConfig = ['.nvmrc', 'tsconfig.json', 'vite.config.ts', 'index.html'];
 const dependencySections = ['dependencies', 'devDependencies', 'overrides'];
 const requiredShared = [
   ...sharedBuildConfig,
+  'package-lock.json', 'src-tauri/Cargo.toml', 'src-tauri/Cargo.lock', 'src-tauri/tauri.conf.json',
   'src/App.tsx', 'src/types.ts', 'src/lib/ipc.ts',
   'src-tauri/src/models.rs', 'src-tauri/src/engine.rs', 'src-tauri/src/store.rs',
   'src-tauri/migrations/001_initial.sql',
@@ -46,6 +47,8 @@ function isBrand(name) {
 }
 function isBusiness(name) {
   return name.startsWith('src/')
+    || name.startsWith('public/')
+    || name.startsWith('src-tauri/capabilities/')
     || (name.startsWith('src-tauri/src/') && !adapters.has(name))
     || name.startsWith('src-tauri/migrations/')
     || sharedBuildConfig.includes(name)
@@ -55,6 +58,28 @@ function canonicalize(value) {
   if (Array.isArray(value)) return value.map(canonicalize);
   if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonicalize(value[key])]));
   return value;
+}
+function npmLockContract(value) {
+  // Only our application's platform release number may differ. Resolved
+  // versions, integrity hashes, optional packages and dependency edges may not.
+  const copy = structuredClone(value);
+  delete copy.version;
+  if (copy.packages?.['']) delete copy.packages[''].version;
+  return canonicalize(copy);
+}
+function cargoContract(text, lockfile = false) {
+  // Do not replace arbitrary version strings: a dependency can have the same
+  // version number as the app. Normalize only the root package's own field.
+  const packageBlock = lockfile
+    ? /(\[\[package\]\]\s*\r?\nname = "api-workbench"\s*\r?\nversion = ")[^"]+("\s*\r?\n)/
+    : /(\[package\][\s\S]*?\r?\nversion\s*=\s*")[^"]+(")/;
+  return text.replaceAll('\r\n', '\n').replace(packageBlock, '$1<platform-version>$2');
+}
+function runtimeContract(config) {
+  // Bundle/installer details are OS adapters; renderer, security, application
+  // identity and build entry points must retain the same contract.
+  const { version: _version, bundle: _bundle, ...shared } = config;
+  return canonicalize(shared);
 }
 function readRevision(repo, ref) {
   const commit = resolveCommit(repo, ref);
@@ -75,6 +100,15 @@ function readRevision(repo, ref) {
   };
   const packageJson = JSON.parse(content('package.json').toString('utf8'));
   const packageDependencies = Object.fromEntries(dependencySections.map(section => [section, canonicalize(packageJson[section] ?? {})]));
+  const json = name => content(name) ? JSON.parse(content(name).toString('utf8')) : null;
+  const lock = json('package-lock.json');
+  const runtime = json('src-tauri/tauri.conf.json');
+  const buildContracts = {
+    'package-lock.json': lock ? npmLockContract(lock) : null,
+    'src-tauri/Cargo.toml': content('src-tauri/Cargo.toml') ? cargoContract(content('src-tauri/Cargo.toml').toString('utf8')) : null,
+    'src-tauri/Cargo.lock': content('src-tauri/Cargo.lock') ? cargoContract(content('src-tauri/Cargo.lock').toString('utf8'), true) : null,
+    'src-tauri/tauri.conf.json': runtime ? runtimeContract(runtime) : null,
+  };
   const native = content('src-tauri/src/lib.rs')?.toString('utf8') ?? '';
   const registration = native.match(/tauri::generate_handler!\s*\[([^\]]*)\]/s)?.[1];
   const commands = registration ? registration.split(',').map(value => value.trim()).filter(Boolean).sort() : null;
@@ -87,7 +121,7 @@ function readRevision(repo, ref) {
   }
   const brand = Object.fromEntries([...normalized].filter(([name]) => isBrand(name)).sort(([a], [b]) => a.localeCompare(b))
     .map(([name]) => [name, createHash('sha256').update(content(name)).digest('hex')]));
-  return { ref, commit, root, normalized, missing, commands, brand, packageDependencies, commandSourceSha256 };
+  return { ref, commit, root, normalized, missing, commands, brand, packageDependencies, commandSourceSha256, buildContracts };
 }
 function difference(base, target, accept) {
   const names = new Set([...base.normalized.keys(), ...target.normalized.keys()]);
@@ -115,6 +149,9 @@ export function inspectParity({ repo = process.cwd(), baseRef = 'main', targetRe
       .map(item => ({ ...item, reasonForException: adapters.get(item.path) }));
     const ipcEqual = JSON.stringify(base.commands) === JSON.stringify(target.commands);
     const dependencyDifferences = dependencySections.filter(section => JSON.stringify(base.packageDependencies[section]) !== JSON.stringify(target.packageDependencies[section]));
+    for (const name of Object.keys(base.buildContracts)) {
+      if (JSON.stringify(base.buildContracts[name]) !== JSON.stringify(target.buildContracts[name])) dependencyDifferences.push(name);
+    }
     return {
       ...publicRevision(target), sharedDifferences, brandDifferences, platformDifferences, ipcEqual, dependencyDifferences,
       ok: !base.missing.length && !target.missing.length && !sharedDifferences.length && !brandDifferences.length && ipcEqual && !dependencyDifferences.length,
@@ -124,7 +161,7 @@ export function inspectParity({ repo = process.cwd(), baseRef = 'main', targetRe
     ok: !base.missing.length && targets.every(target => target.ok),
     base: publicRevision(base), targets,
     limitations: [
-      '逐文件比较共享源码、测试、数据库迁移、前端构建配置及 lib.rs 中 data_directory() 之前的业务命令内容；比较 npm 依赖与 overrides；品牌文件输出 SHA-256。',
+      '逐文件比较共享源码、public 资源、测试、数据库迁移及业务命令；锁定 npm/Cargo 锁文件、Cargo 配置、Tauri 窗口/CSP/构建入口（仅允许应用版本和 bundle 适配差异）；品牌文件输出 SHA-256。',
       '系统适配文件的实现差异单独报告，不据此要求系统 API 相同。',
       '代码一致不能代替 macOS / Windows 上的编译、安装、启动、窗口、密钥和文件操作验收。',
     ],
@@ -162,7 +199,7 @@ function main() {
         console.log(`${target.ok ? 'PASS' : 'FAIL'} ${target.ref}: shared=${target.sharedDifferences.length}, brand=${target.brandDifferences.length}, IPC=${target.ipcEqual ? 'same' : 'different'}, dependencies=${target.dependencyDifferences.length}, platform adapters=${target.platformDifferences.length}`);
         for (const name of [...report.base.missing, ...target.missing]) console.log(`  missing required: ${name}`);
         for (const item of [...target.sharedDifferences, ...target.brandDifferences]) console.log(`  ${item.reason}: ${item.path}`);
-        for (const section of target.dependencyDifferences) console.log(`  package.json dependency drift: ${section}`);
+        for (const section of target.dependencyDifferences) console.log(`  dependency/build contract drift: ${section}`);
         for (const item of target.platformDifferences) console.log(`  allowed platform adapter: ${item.path}`);
       }
       console.log('Native builds and installation/startup verification are required on each target OS.');

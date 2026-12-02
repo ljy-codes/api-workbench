@@ -1,46 +1,36 @@
-# M1/M2 共享契约
+# EnvDock 3.0.0 共享数据与 IPC 契约
 
-所有 TS 字段为 camelCase，Rust serde(rename_all="camelCase")。字符串 ID，ID 不为空。顶层 Workspace 默认空列表、revision=0、activeProjectId=null。
+本页替换旧 M1/M2 简版 DTO；禁止从旧文档抄写缺字段的模型。Windows 必须原样复用指定 main 基线的类型与实现，不能自行设计兼容格式。
 
-```typescript
-type Pair = { id: string; key: string; value: string; enabled: boolean };
-type Project = { id: string; name: string; activeEnvironmentId: string | null };
-type Environment = { id: string; projectId: string; name: string; isProduction: boolean };
-type Service = { id: string; projectId: string; name: string };
-type Binding = { id: string; projectId: string; serviceId: string; environmentId: string; baseUrl: string; enabled: boolean };
-type Folder = { id: string; serviceId: string; parentId: string | null; name: string };
-type RequestDefinition = {
- id: string; serviceId: string; folderId: string | null; name: string; method: string; path: string;
- query: Pair[]; headers: Pair[]; bodyType: 'none'|'json'|'text'; body: string; timeoutMs: number;
-};
-type Variable = { id: string; projectId: string; scope: 'project'|'service'|'environment'|'binding'|'request'; ownerId: string; name: string; value: string; isSecret: boolean };
-type Workspace = { revision: number; activeProjectId: string | null; projects: Project[]; environments: Environment[]; services: Service[]; bindings: Binding[]; folders: Folder[]; requests: RequestDefinition[]; variables: Variable[] };
-type ExecuteInput = { executionId: string; environmentId: string; request: RequestDefinition; temporaryVariables: Pair[]; productionConfirmed: boolean };
-type Preview = { url: string; environmentName: string; serviceName: string; isProduction: boolean; resolvedVariables: {name:string; value:string; source:string; isSecret:boolean}[] };
-type ResponseData = { executionId: string; status: number; statusText: string; durationMs: number; sizeBytes: number; headers: Pair[]; body: string; truncated: boolean; environmentName: string; url: string };
-```
+## 唯一字段来源
 
-IPC：
-- `load_workspace()` → Workspace（秘密值空字符串）。
-- `save_workspace({workspace})` → Workspace（CAS revision，保存后加一；返回遮罩秘密）。
-- `preview_request({input})` → Preview（秘密显示为 `••••••`）。
-- `send_request({input})` → ResponseData（明确失败 reject 字符串，不带秘密）。
-- `cancel_request({executionId})` → void。
-- `app_info()` → `{dataDir:string, version:string, portable:boolean}`。
+| 内容 | 完整实现来源 | 不变规则 |
+| --- | --- | --- |
+| 前端 DTO | `src/types.ts` | camelCase、字符串 ID；Workspace 初值见 `emptyWorkspace` |
+| Rust DTO | `src-tauri/src/models.rs` | serde camelCase、兼容缺省字段；不得更名或删字段 |
+| IPC 调用 | `src/lib/ipc.ts` | 参数键和响应结构原样复用；浏览器预览不能调用真实执行 |
+| IPC 原生命令 | `src-tauri/src/lib.rs` 的注册集合及 `data_directory()` 前实现 | 同名同语义；详细发送返回诊断，兼容旧发送命令 |
+| SQLite | `src-tauri/migrations/001_initial.sql`～`003_environment_configs.sql`、`store.rs`、`store/responses.rs` | v1/v2/v3 迁移、备份、revision CAS、事务和归属校验相同 |
 
-Rust 集成接口：
-- `Store::open(path: &Path) -> Result<Store, String>`；Store 持 `Mutex<Connection>`，可作为 Tauri state 使用。
-- `Store::load() -> Result<Workspace, String>` 给 UI，遮罩秘密。
-- `Store::load_for_request(input: &ExecuteInput) -> Result<Workspace, String>` 只在一致快照内解密当前请求实际需要的生效变量。
-- `Store::load_for_execution()` 只保留用于旧测试，不允许 IPC 发送路径使用全库解密。
-- `Store::save(workspace: Workspace) -> Result<Workspace, String>`，事务与 revision 检查。
-- `engine::preview(workspace: &Workspace, input: &ExecuteInput) -> Result<Preview,String>`。
-- `engine::execute(workspace: &Workspace, input: ExecuteInput, cancel: tokio_util::sync::CancellationToken) -> Result<ResponseData,String>` async。
+必备模型包含 Workspace/Project/Service/Environment/Binding/Folder/RequestDefinition/RequestConfig/Variable、Pair/FormField/AuthConfig、ExecuteInput/TemporaryExecuteInput/TemporaryRequest、Preview、ResponseData/RequestDiagnostics/DetailedExecutionResult、RequestHistoryEntry。以完整源文件为准，包含颜色、环境独立配置、鉴权继承、form/multipart、截断、诊断与错误字段。
 
-Store 与 engine 依赖共享 `crate::models::*`；各 agent 不修改共享模型，变更请先通知主任务。
+## 注册命令
 
-上方是基础 DTO。后续兼容扩展以 `src/types.ts`、`src-tauri/src/models.rs` 和 `src-tauri/migrations` 为准，包括 Service.headers/auth、RequestDefinition.auth/form、form/multipart bodyType；缺省新字段继续兼容旧 JSON。
+| 分组 | 必须保留的命令 |
+| --- | --- |
+| 工作区与备份 | `load_workspace`、`save_workspace`、`backup_workspace`、`app_info` |
+| 发送与预览 | `preview_request`、`send_request`、`send_request_detailed`、`preview_temporary_request`、`send_temporary_request`、`cancel_request` |
+| 响应缓存 | `load_response`、`save_response`、`clear_response`、`clear_responses`、`compact_storage` |
+| 文件与交换 | `pick_upload_file`、`read_project_file`、`write_project_file`、`write_investigation_report`、`export_curl` |
 
-新增 IPC：`pick_upload_file()`、`read_project_file()`、`write_project_file({content})`、`export_curl({input})`、`backup_workspace()`，前端签名见 `src/lib/ipc.ts`。文件路径仅原生选择器产生，导入内容不能指定写入位置。文件读写上限 10 MiB；备份仅包含已保存配置。
+## 不得改变的语义
 
-范围说明：0.2 增加服务公共 Headers 和三种鉴权继承；重定向可配置、完整历史、脚本仍未实现。接口只能执行本项目服务下定义，不允许输入 DTO 绕过归属检查。
+- `Store::load()` 不向界面提供已解密敏感变量；`load_for_request(input)` 只解密本次实际引用的秘密，在一致快照内核对归属。不得用全库解密代替。
+- 保存比较 revision，失败回滚并保留界面草稿；新字段必须兼容旧文件和迁移。
+- 请求 `auth=null` 继承服务；显式 none 关闭继承；普通鉴权支持字面量或完整变量引用，临时请求按字面处理。
+- 生产确认在连接和上传文件读取之前；取消只针对 execution ID，不表示服务端回滚。整体超时覆盖准备与网络。
+- 请求、响应、历史、缓存、文件、JSON工具分别使用现有容量预算；不扩大预算回避失败，不伪造未采集诊断。
+- 敏感变量与响应缓存由平台秘密设施保护；历史 localStorage JSON 未加密，字面鉴权/普通 Header/正文可能明文落盘。不能宣称所有本机数据均加密。
+- 调查包/导出按现有脱敏与文件授权流程，不将真实凭据、URL或文件路径拼入原始网络错误。
+
+精确功能、容量、字段表、测试编号和实现入口见 [功能规格](windows-rebuild/functional-spec.md)、[系统方案](windows-rebuild/platform-plan.md) 与 [验收清单](windows-rebuild/acceptance.md)。规格和源代码冲突时由 macOS/main 修订，Windows 不能单边决定。
