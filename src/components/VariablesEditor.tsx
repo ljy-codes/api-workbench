@@ -5,8 +5,10 @@ import type { VariableScope } from '../types';
 import { uid, variableOwners } from '../lib/workspace';
 import { PairsEditor } from './PairsEditor';
 import { findServiceAddressVariables, unifyServiceAddresses } from '../lib/service-addresses';
+import { desktop } from '../lib/ipc';
+import { VariableSources } from './VariableSources';
 
-export function VariablesEditor({ model, onConfigureAddresses }: { model: Workbench; onConfigureAddresses?: () => void }) {
+export function VariablesEditor({ model, onConfigureAddresses, hidePreview = false }: { model: Workbench; onConfigureAddresses?: () => void; hidePreview?: boolean }) {
   const { workspace: w, project, environment, request, mutate } = model;
   const [scope, setScope] = useState<VariableScope | 'temporary'>('request');
   const [revealed, setRevealed] = useState(new Set<string>());
@@ -48,6 +50,10 @@ export function VariablesEditor({ model, onConfigureAddresses }: { model: Workbe
       {!vars.length && <div className="table-empty">此层还没有变量，其他层的变量仍可继承。</div>}
       <button className="text-button" onClick={() => mutate(ws => ({ ...ws, variables: [...ws.variables, { id: uid(), projectId: project!.id, ownerId: owner.ownerId, scope: scope as VariableScope, name: '', value: '', isSecret: false }] }))}><Plus size={14} />添加变量</button>
     </>}
-    {model.preview && <div className="resolved-variables"><h4>原生解析结果 · 已脱敏</h4>{model.preview.resolvedVariables.length ? model.preview.resolvedVariables.map(v => <div key={v.name}><code>{v.name}</code><code>{v.isSecret ? '••••••' : v.value}</code><span className="badge">{v.source}</span></div>) : <p className="muted">没有使用变量</p>}</div>}
+    {!hidePreview && <VariableSources preview={model.preview} stale={model.previewStale} busy={model.busy}
+      disabledReason={!desktop ? '浏览器内存预览不解析凭据，也不能生成原生来源。' : !request || !environment ? '请先选择接口与环境。'
+        : !w.bindings.some(binding => binding.serviceId === request.serviceId && binding.environmentId === environment.id && binding.enabled && binding.baseUrl) ? '当前环境尚未启用地址绑定。'
+          : model.loading ? '工作区正在加载。' : model.busy ? '正在处理配置，请稍后重试。' : undefined}
+      onGenerate={() => void model.execute(true)} />}
   </section>;
 }

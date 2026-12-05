@@ -1,0 +1,372 @@
+<!-- Design exploration only. Main baseline: 12baecb6a7f00965305e52afacc3137f0358ea81. macOS source reviewed: e47dfa9922203bd36c301e644d12ee16082bf4bd. References: https://github.com/ljy-codes/ui-atlas ; saas-dashboard.md ; contextual-detail.md. -->
+<div id="envdock-directions">
+  <div class="viz-carousel" aria-label="EnvDock 原创界面方向" data-previous-label="上一方案" data-next-label="下一方案">
+    <section data-variant="泊岸 · 精密工作台" aria-label="泊岸精密工作台">
+      <div class="ed-window ed-dock" aria-label="泊岸设计">
+        <header class="ed-chrome"><strong>EnvDock</strong><span class="ed-divider"></span><span>示例商城</span><span class="ed-subtle">/ 接口工作台</span><span class="ed-spacer"></span><span class="ed-demo">概念预览 · 示例数据</span></header>
+        <div class="ed-body">
+          <aside class="ed-rail" aria-label="主导航"><i data-lucide="panels-top-left" aria-hidden="true"></i><span class="ed-rail-active"><i data-lucide="square-terminal" aria-hidden="true"></i></span><i data-lucide="network" aria-hidden="true"></i><i data-lucide="braces" aria-hidden="true"></i><i data-lucide="history" aria-hidden="true"></i><span class="ed-spacer"></span><i data-lucide="settings-2" aria-hidden="true"></i></aside>
+          <aside class="ed-tree"><div class="ed-section-label">接口集合 <span class="ed-subtle">12</span></div><div class="ed-search"><i data-lucide="search" aria-hidden="true"></i><input aria-label="搜索示例接口" placeholder="搜索接口…" data-search></div><div class="ed-folder"><i data-lucide="chevron-down" aria-hidden="true"></i>订单服务</div><button type="button" class="ed-tree-item ed-active" data-request="orders"><span class="ed-method">GET</span>查询订单</button><button type="button" class="ed-tree-item" data-request="detail"><span class="ed-method">GET</span>订单详情</button><button type="button" class="ed-tree-item" data-request="health"><span class="ed-method">GET</span>服务状态</button><div class="ed-folder"><i data-lucide="chevron-right" aria-hidden="true"></i>用户服务</div><div class="ed-tree-bottom"><span class="ed-subtle">当前范围</span><strong>示例商城 / 开发环境</strong><span class="ed-subtle">草稿与响应按环境隔离</span></div></aside>
+          <main class="ed-work">
+            <div class="ed-context"><span class="ed-current-title">查询订单</span><span class="ed-spacer"></span><span class="ed-badge"><span class="ed-dot"></span>开发环境</span><span class="ed-subtle">已保存</span></div>
+            <div class="ed-url"><span class="ed-method">GET</span><code data-dock-path>/v1/orders</code><span class="ed-spacer"></span><button type="button" class="ed-send" data-send>发送</button></div>
+            <div class="ed-tabs"><span class="ed-tab-on">Query <small>2</small></span><span>Headers <small>3</small></span><span>鉴权</span><span>Body</span><span class="ed-spacer"></span><button type="button" class="ed-quiet" data-context aria-expanded="false"><i data-lucide="scan-line" aria-hidden="true"></i>变量来源</button></div>
+            <div class="ed-params"><div><span class="ed-subtle">参数</span><span class="ed-subtle">值</span></div><div><code>page</code><code>1</code></div><div><code>customer_id</code><button type="button" class="ed-variable" data-context aria-expanded="false">{{customer_id}}<i data-lucide="arrow-up-right" aria-hidden="true"></i></button></div></div>
+            <div class="ed-response-head"><span class="ed-success">200 OK</span><span class="ed-subtle" data-duration>128 ms</span><span class="ed-subtle">1.24 KB</span><span class="ed-spacer"></span><span class="ed-subtle">开发环境 · 刚刚</span></div>
+            <div class="ed-tabs ed-response-tabs"><button type="button" class="ed-quiet ed-tab-on" data-lens="json" aria-pressed="true">JSON</button><button type="button" class="ed-quiet" data-lens="table" aria-pressed="false">数组表格</button><span class="ed-spacer"></span><span class="ed-subtle">响应正文</span></div>
+            <div class="ed-response-content"><pre data-json><span class="ed-punc">{</span>
+  <span class="ed-key">"code"</span>: <span class="ed-num">0</span>,
+  <span class="ed-key">"data"</span>: {
+    <span class="ed-key">"orders"</span>: [
+      { <span class="ed-key">"id"</span>: <span class="ed-str">"OD-2048"</span>, <span class="ed-key">"status"</span>: <span class="ed-str">"paid"</span>, <span class="ed-key">"total"</span>: <span class="ed-num">128.00</span> },
+      { <span class="ed-key">"id"</span>: <span class="ed-str">"OD-2049"</span>, <span class="ed-key">"status"</span>: <span class="ed-str">"pending"</span>, <span class="ed-key">"total"</span>: <span class="ed-num">86.50</span> }
+    ],
+    <span class="ed-key">"total"</span>: <span class="ed-num">24</span>
+  }
+<span class="ed-punc">}</span></pre><div data-table hidden><table class="ed-table"><thead><tr><th>id</th><th>status</th><th>total</th></tr></thead><tbody><tr><td>OD-2048</td><td>paid</td><td>128.00</td></tr><tr><td>OD-2049</td><td>pending</td><td>86.50</td></tr></tbody></table><div class="ed-table-caption">$.data.orders · 2 条示例记录</div></div></div>
+            <aside class="ed-inspector" hidden aria-label="变量来源"><div class="ed-section-label">变量来源<button type="button" class="ed-quiet" data-close-context aria-label="关闭变量来源"><i data-lucide="x" aria-hidden="true"></i></button></div><code>{{customer_id}}</code><div class="ed-field"><span>本次使用值</span><strong>u_1001</strong></div><div class="ed-source-step"><span class="ed-dot"></span><strong>环境变量</strong><small>开发环境 · 生效</small></div><div class="ed-source-step ed-subtle"><span>○</span><strong>项目变量</strong><small>被环境层覆盖</small></div><div class="ed-field"><span>作用位置</span><code>Query / customer_id</code></div></aside>
+          </main>
+        </div>
+        <footer class="ed-footer"><span>本地工作区</span><span class="ed-spacer"></span><span data-send-status aria-live="polite">就绪</span><span>著作:lxs</span></footer>
+      </div>
+    </section>
+    <section data-variant="书页 · 阅读工作台" aria-label="书页阅读工作台" hidden>
+      <div class="ed-window ed-folio" aria-label="书页设计">
+        <header class="ed-chrome"><strong>EnvDock</strong><span class="ed-divider"></span><span>示例商城</span><span class="ed-spacer"></span><span class="ed-demo">概念预览 · 示例数据</span></header>
+        <div class="ed-body">
+          <aside class="ed-library"><div class="ed-section-label">工作区</div><div class="ed-library-item"><i data-lucide="square-terminal" aria-hidden="true"></i>接口调试</div><div class="ed-library-item"><i data-lucide="network" aria-hidden="true"></i>环境配置</div><div class="ed-library-item"><i data-lucide="history" aria-hidden="true"></i>请求时间线</div><hr><div class="ed-section-label">订单服务</div><div class="ed-library-item ed-active"><span class="ed-method">GET</span>查询订单</div><div class="ed-library-item"><span class="ed-method">GET</span>订单详情</div><div class="ed-library-item"><span class="ed-method">POST</span>创建订单</div><span class="ed-spacer"></span><span class="ed-subtle">本地保存 · 开发环境</span></aside>
+          <main class="ed-reading">
+            <div class="ed-eyebrow">订单服务 / 接口调试</div><div class="ed-reading-title"><h2>查询订单</h2><span class="ed-badge">开发环境</span></div>
+            <div class="ed-reading-url"><span class="ed-method">GET</span><code>/v1/orders</code><span class="ed-spacer"></span><span class="ed-success">200 OK</span></div>
+            <details class="ed-request-details"><summary>请求配置 <span class="ed-subtle">2 个参数 · Bearer 鉴权</span><i data-lucide="sliders-horizontal" aria-hidden="true"></i></summary><div class="ed-config-fields"><label>page<input value="1" aria-label="示例页码"></label><label>customer_id<input value="{{customer_id}}" aria-label="示例客户编号"></label></div></details>
+            <div class="ed-reading-toolbar"><strong>响应</strong><span class="ed-subtle">128 ms · 1.24 KB</span><span class="ed-spacer"></span><button type="button" class="ed-text-button ed-tab-on" data-folio-view="table" aria-pressed="true">表格</button><button type="button" class="ed-text-button" data-folio-view="json" aria-pressed="false">JSON</button></div>
+            <div class="ed-document" data-folio-table><div class="ed-document-path">$.data.orders <span class="ed-subtle">/ 2 条记录</span></div><table class="ed-table ed-airy-table"><thead><tr><th>订单编号</th><th>状态</th><th>金额</th></tr></thead><tbody><tr><td><strong>OD-2048</strong></td><td><span class="ed-status-tag">已支付</span></td><td>¥128.00</td></tr><tr><td><strong>OD-2049</strong></td><td>待支付</td><td>¥86.50</td></tr></tbody></table><div class="ed-document-meta"><span>原始字段名 <code>status</code></span><span>数值保留原始精度</span></div></div>
+            <pre class="ed-folio-json" data-folio-json hidden>{
+  <span class="ed-key">"orders"</span>: [
+    { <span class="ed-key">"id"</span>: <span class="ed-str">"OD-2048"</span>, <span class="ed-key">"status"</span>: <span class="ed-str">"paid"</span>, <span class="ed-key">"total"</span>: <span class="ed-num">128.00</span> },
+    { <span class="ed-key">"id"</span>: <span class="ed-str">"OD-2049"</span>, <span class="ed-key">"status"</span>: <span class="ed-str">"pending"</span>, <span class="ed-key">"total"</span>: <span class="ed-num">86.50</span> }
+  ]
+}</pre>
+            <div class="ed-reading-bottom"><span class="ed-subtle">响应来源：开发环境 · 14:32:08</span><span class="ed-spacer"></span><span class="ed-subtle">只读响应</span></div>
+          </main>
+        </div><footer class="ed-footer"><span>响应阅读</span><span class="ed-spacer"></span><span>著作:lxs</span></footer>
+      </div>
+    </section>
+    <section data-variant="经纬 · 环境矩阵" aria-label="经纬环境矩阵" hidden>
+      <div class="ed-window ed-grid-design" aria-label="经纬设计">
+        <header class="ed-chrome"><strong>EnvDock</strong><span class="ed-divider"></span><span>示例商城</span><span class="ed-spacer"></span><span class="ed-demo">概念预览 · 示例数据</span></header>
+        <nav class="ed-horizontal-nav" aria-label="页面"><span>接口调试</span><span class="ed-active">环境矩阵</span><span>变量配置</span><span>请求时间线</span></nav>
+        <main class="ed-matrix-main"><div class="ed-matrix-heading"><div><div class="ed-eyebrow">ENVIRONMENTS</div><h2>每个环境，清楚落位。</h2></div><span class="ed-badge">3 个服务 / 3 套环境</span></div>
+          <div class="ed-matrix" role="group" aria-label="选择服务和环境"><div class="ed-matrix-label">服务 / 环境</div><div class="ed-matrix-label">开发 <span class="ed-subtle">DEV</span></div><div class="ed-matrix-label">测试 <span class="ed-subtle">TEST</span></div><div class="ed-matrix-label">生产 <span class="ed-risk">PROD</span></div>
+          <div class="ed-matrix-service"><strong>订单服务</strong><small>orders</small></div><button type="button" class="ed-cell ed-active" data-service="orders" data-env="dev" aria-pressed="true"><span class="ed-cell-state"><span class="ed-dot"></span>已配置</span><code>orders.dev.example</code></button><button type="button" class="ed-cell" data-service="orders" data-env="test" aria-pressed="false"><span class="ed-cell-state"><span class="ed-dot"></span>已配置</span><code>orders.test.example</code></button><button type="button" class="ed-cell" data-service="orders" data-env="prod" aria-pressed="false"><span class="ed-cell-state ed-risk"><i data-lucide="shield-alert" aria-hidden="true"></i>生产</span><code>orders.example</code></button>
+          <div class="ed-matrix-service"><strong>用户服务</strong><small>users</small></div><button type="button" class="ed-cell" data-service="users" data-env="dev" aria-pressed="false"><span class="ed-cell-state"><span class="ed-dot"></span>已配置</span><code>users.dev.example</code></button><button type="button" class="ed-cell" data-service="users" data-env="test" aria-pressed="false"><span class="ed-cell-state"><span class="ed-dot"></span>已配置</span><code>users.test.example</code></button><button type="button" class="ed-cell" data-service="users" data-env="prod" aria-pressed="false"><span class="ed-cell-state ed-risk"><i data-lucide="shield-alert" aria-hidden="true"></i>生产</span><code>users.example</code></button>
+          <div class="ed-matrix-service"><strong>文件服务</strong><small>files</small></div><button type="button" class="ed-cell" data-service="files" data-env="dev" aria-pressed="false"><span class="ed-cell-state"><span class="ed-dot"></span>已配置</span><code>files.dev.example</code></button><button type="button" class="ed-cell" data-service="files" data-env="test" aria-pressed="false"><span class="ed-cell-state ed-subtle">未绑定</span><span class="ed-subtle">—</span></button><button type="button" class="ed-cell" data-service="files" data-env="prod" aria-pressed="false"><span class="ed-cell-state ed-risk"><i data-lucide="shield-alert" aria-hidden="true"></i>生产</span><code>files.example</code></button></div>
+          <section class="ed-binding" aria-label="选中绑定详情" aria-live="polite"><div class="ed-binding-heading"><strong data-binding-name>订单服务 / 开发环境</strong><span class="ed-spacer"></span><span class="ed-badge" data-binding-state>已配置</span></div><div class="ed-binding-details"><div class="ed-field"><span>基础地址</span><code data-binding-url>https://orders.dev.example</code></div><div class="ed-field"><span>配置范围</span><strong>服务 × 环境</strong></div></div><div class="ed-binding-foot" data-binding-note>接口路径共用；请求参数与正文按环境独立保存。</div></section>
+        </main><footer class="ed-footer"><span>环境配置</span><span class="ed-spacer"></span><span>著作:lxs</span></footer>
+      </div>
+    </section>
+    <section data-variant="回溯 · 调试记录簿" aria-label="回溯调试记录簿" hidden>
+      <div class="ed-window ed-trace" aria-label="回溯设计">
+        <header class="ed-chrome"><strong>EnvDock</strong><span class="ed-divider"></span><span>示例商城</span><span class="ed-subtle">/ 请求时间线</span><span class="ed-spacer"></span><span class="ed-demo">概念预览 · 示例数据</span></header>
+        <div class="ed-body"><aside class="ed-history"><div class="ed-section-label">查询订单 <span class="ed-subtle">开发环境</span></div><div class="ed-history-day">今天 · 3 次记录</div><button type="button" class="ed-history-item ed-active" data-record="2" aria-pressed="true"><span><strong>14:32:08</strong><span class="ed-success">200</span></span><span>查询订单 <small>128 ms</small></span><code>GET /v1/orders</code></button><button type="button" class="ed-history-item" data-record="1" aria-pressed="false"><span><strong>14:30:42</strong><span class="ed-success">200</span></span><span>查询订单 <small>146 ms</small></span><code>GET /v1/orders</code></button><button type="button" class="ed-history-item" data-record="0" aria-pressed="false"><span><strong>14:28:16</strong><span class="ed-risk">401</span></span><span>查询订单 <small>62 ms</small></span><code>GET /v1/orders</code></button><span class="ed-spacer"></span><span class="ed-subtle">历史快照 · 只读</span></aside>
+          <main class="ed-investigation"><div class="ed-eyebrow">INVESTIGATION</div><div class="ed-trace-title"><h2>看清这次变化</h2><span class="ed-badge" data-trace-time>14:32:08</span></div><div class="ed-trace-context"><span class="ed-method">GET</span><code>/v1/orders</code><span>开发环境</span><span class="ed-spacer"></span><span class="ed-success" data-trace-status>200 OK</span></div>
+            <div class="ed-compare-toolbar"><label><input type="checkbox" data-compare checked>与 14:30:42 比较</label><span class="ed-spacer"></span><span class="ed-subtle" data-change-summary>1 处修改</span></div>
+            <div class="ed-diff-grid"><section data-baseline-panel><div class="ed-diff-label">基准 <span>14:30:42</span></div><pre>{
+  <span class="ed-key">"id"</span>: <span class="ed-str">"OD-2048"</span>,
+  <span class="ed-diff-remove">  <span class="ed-key">"status"</span>: <span class="ed-str">"pending"</span>,</span>
+  <span class="ed-key">"total"</span>: <span class="ed-num">128.00</span>
+}</pre></section><section><div class="ed-diff-label">所选响应 <span data-trace-time>14:32:08</span></div><pre data-trace-body>{
+  <span class="ed-key">"id"</span>: <span class="ed-str">"OD-2048"</span>,
+  <span class="ed-diff-add">  <span class="ed-key">"status"</span>: <span class="ed-str">"paid"</span>,</span>
+  <span class="ed-key">"total"</span>: <span class="ed-num">128.00</span>
+}</pre></section></div>
+            <div class="ed-change-detail" data-change-detail><code>$.status</code><span>pending <i data-lucide="arrow-right" aria-hidden="true"></i> paid</span><span class="ed-subtle">字段值修改</span></div><div class="ed-trace-actions"><span class="ed-subtle" data-restore-status aria-live="polite">历史与当前草稿独立</span><span class="ed-spacer"></span><button type="button" class="ed-text-button" data-restore><i data-lucide="rotate-ccw" aria-hidden="true"></i>恢复为草稿</button></div>
+          </main></div><footer class="ed-footer"><span>本机请求记录</span><span class="ed-spacer"></span><span>著作:lxs</span></footer>
+      </div>
+    </section>
+  </div>
+</div>
+<style>
+#envdock-directions { width:100%; }
+#envdock-directions .ed-window { --ed-bg:light-dark(#f4f6f8,#22262e);--ed-panel:light-dark(#ffffff,#282d36);--ed-soft:light-dark(#edf1f5,#303742);--ed-chrome:light-dark(#e9eef3,#1c2129);--ed-line:light-dark(#d9e0e7,#414b58);--ed-text:light-dark(#293d51,#e0e5ed);--ed-muted:light-dark(#617185,#a6b3c3);--ed-accent:light-dark(#315f81,#a9cbe3);--ed-selected:light-dark(#dfeaf3,#344658);--ed-success:light-dark(#166a56,#91cdbb);--ed-danger:light-dark(#ac354c,#efa0ae);--ed-code:light-dark(#fbfcfe,#1b2029);--ed-key:light-dark(#255fad,#82b8ed);--ed-str:light-dark(#895728,#e9b67e);--ed-number:light-dark(#21735e,#8fd5b8);--ed-radius:8px;--ed-font:13px; background:var(--ed-bg);color:var(--ed-text);border:1px solid var(--ed-line);border-radius:var(--ed-radius);overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:var(--ed-font);line-height:1.55;height:auto;min-height:760px;display:flex;flex-direction:column;text-align:left; }
+#envdock-directions .ed-window *,#envdock-directions .ed-window *::before,#envdock-directions .ed-window *::after { box-sizing:border-box; }
+#envdock-directions .ed-window [hidden] { display:none !important; }
+#envdock-directions .ed-window button,#envdock-directions .ed-window input { font:inherit; }
+#envdock-directions .ed-window button { cursor:inherit;color:inherit; }
+#envdock-directions .ed-window button:focus-visible,#envdock-directions .ed-window input:focus-visible,#envdock-directions .ed-window summary:focus-visible { outline:2px solid var(--ed-accent);outline-offset:2px; }
+#envdock-directions .ed-window svg { width:16px;height:16px;flex-shrink:0; }
+#envdock-directions .ed-window h2 { font-size:23px;line-height:1.35;letter-spacing:-.5px;font-weight:500;margin:0; }
+#envdock-directions .ed-window strong { font-weight:500; }
+#envdock-directions .ed-window code,#envdock-directions .ed-window pre { font-family:"SFMono-Regular",Consolas,monospace;font-size:12px;background:transparent;padding:0;border:0;border-radius:0;color:inherit; }
+#envdock-directions .ed-window pre { margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9; }
+#envdock-directions .ed-window small { font-size:11px;color:var(--ed-muted); }
+#envdock-directions .ed-subtle { color:var(--ed-muted); }
+#envdock-directions .ed-spacer { flex:1; }
+#envdock-directions .ed-chrome { min-height:48px;display:flex;align-items:center;gap:12px;background:var(--ed-chrome);border-bottom:1px solid var(--ed-line);padding:0 16px;flex-wrap:wrap; }
+#envdock-directions .ed-chrome>strong { letter-spacing:.3px;font-size:15px; }
+#envdock-directions .ed-divider { height:16px;width:1px;background:var(--ed-line); }
+#envdock-directions .ed-demo { font-size:11px;color:var(--ed-muted);padding-right:76px; }
+#envdock-directions .ed-body { display:flex;flex:1;min-height:0; }
+#envdock-directions .ed-rail { width:44px;flex-shrink:0;background:var(--ed-chrome);border-right:1px solid var(--ed-line);display:flex;flex-direction:column;align-items:center;gap:23px;padding:20px 0;color:var(--ed-muted); }
+#envdock-directions .ed-rail-active { color:var(--ed-accent);background:var(--ed-selected);padding:6px;display:flex;border-radius:5px; }
+#envdock-directions .ed-tree { width:180px;flex-shrink:0;padding:18px 12px;background:var(--ed-panel);border-right:1px solid var(--ed-line);display:flex;flex-direction:column;gap:6px; }
+#envdock-directions .ed-section-label { font-size:12px;font-weight:500;display:flex;align-items:center;justify-content:space-between;gap:8px; }
+#envdock-directions .ed-search { display:flex;align-items:center;gap:6px;background:var(--ed-soft);border:1px solid var(--ed-line);padding:5px 8px;border-radius:5px;margin:8px 0 11px; }
+#envdock-directions .ed-search input { border:0;min-width:0;width:100%;color:var(--ed-text);background:transparent;font-size:12px; }
+#envdock-directions .ed-search input::placeholder { color:var(--ed-muted); }
+#envdock-directions .ed-folder { display:flex;gap:6px;align-items:center;padding:6px 0; }
+#envdock-directions .ed-tree-item { display:flex;align-items:center;gap:9px;padding:8px 9px;border:0;border-radius:4px;background:transparent;text-align:left;font-size:12px; }
+#envdock-directions .ed-active { background:var(--ed-selected); }
+#envdock-directions .ed-tree-bottom { margin-top:auto;display:flex;flex-direction:column;gap:6px;font-size:11px;padding-top:20px; }
+#envdock-directions .ed-method { color:var(--ed-success);font-family:Consolas,monospace;font-size:11px;font-weight:500; }
+#envdock-directions .ed-work { flex:1;min-width:0;position:relative;display:flex;flex-direction:column; }
+#envdock-directions .ed-context { display:flex;align-items:center;gap:12px;min-height:45px;padding:0 18px;background:var(--ed-panel);border-bottom:1px solid var(--ed-line); }
+#envdock-directions .ed-badge { font-size:11px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--ed-accent);background:var(--ed-selected);padding:3px 8px;border-radius:4px; }
+#envdock-directions .ed-dot { width:5px;height:5px;border-radius:50%;background:var(--ed-success);display:inline-block;flex-shrink:0; }
+#envdock-directions .ed-url { display:flex;align-items:center;gap:14px;margin:15px 18px 11px;padding:4px 4px 4px 12px;background:var(--ed-panel);border:1px solid var(--ed-line);border-radius:5px; }
+#envdock-directions .ed-url code { overflow-wrap:anywhere; }
+#envdock-directions .ed-send { display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--ed-accent);color:light-dark(#fff,#192a36) !important;border:0;border-radius:4px;padding:7px 13px;white-space:nowrap;font-size:12px; }
+#envdock-directions .ed-tabs { display:flex;align-items:center;gap:20px;min-height:34px;padding:0 18px;border-bottom:1px solid var(--ed-line);font-size:12px;color:var(--ed-muted); }
+#envdock-directions .ed-tab-on { color:var(--ed-text) !important;position:relative; }
+#envdock-directions .ed-tab-on::after { content:"";position:absolute;bottom:-8px;left:0;right:0;height:2px;background:var(--ed-accent); }
+#envdock-directions .ed-quiet { display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;padding:0;font-size:12px;color:var(--ed-muted); }
+#envdock-directions .ed-params { padding:7px 18px 13px;background:var(--ed-panel); }
+#envdock-directions .ed-params>div { display:grid;grid-template-columns:1fr 1.2fr;align-items:center;gap:14px;min-height:28px;border-bottom:1px solid var(--ed-line);font-size:11px; }
+#envdock-directions .ed-params>div:last-child { border-bottom:0; }
+#envdock-directions .ed-variable { display:flex;align-items:center;gap:5px;justify-self:start;color:var(--ed-accent) !important;background:transparent;border:0;padding:2px 0;font-family:Consolas,monospace !important;font-size:12px !important; }
+#envdock-directions .ed-response-head { display:flex;align-items:center;gap:14px;min-height:37px;padding:0 18px;border-top:1px solid var(--ed-line);background:var(--ed-soft);font-size:11px; }
+#envdock-directions .ed-success { color:var(--ed-success); }
+#envdock-directions .ed-risk { color:var(--ed-danger); }
+#envdock-directions .ed-response-tabs { min-height:35px;background:var(--ed-panel); }
+#envdock-directions .ed-response-content { flex:1;background:var(--ed-code);padding:16px 18px; }
+#envdock-directions .ed-key { color:var(--ed-key); }
+#envdock-directions .ed-str { color:var(--ed-str); }
+#envdock-directions .ed-num { color:var(--ed-number); }
+#envdock-directions .ed-punc { color:var(--ed-muted); }
+#envdock-directions .ed-table { width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed; }
+#envdock-directions .ed-table th,#envdock-directions .ed-table td { text-align:left;padding:10px 12px;border-bottom:1px solid var(--ed-line);font-weight:400;overflow-wrap:anywhere; }
+#envdock-directions .ed-table th { color:var(--ed-muted);font-size:11px; }
+#envdock-directions .ed-table-caption { padding:16px 12px;font-size:11px;color:var(--ed-muted); }
+#envdock-directions .ed-footer { display:flex;align-items:center;gap:20px;min-height:25px;padding:0 14px;background:var(--ed-chrome);color:var(--ed-muted);font-size:11px;border-top:1px solid var(--ed-line); }
+#envdock-directions .ed-inspector { position:absolute;right:0;top:45px;bottom:0;width:230px;background:var(--ed-panel);border-left:1px solid var(--ed-line);box-shadow:-10px 0 24px light-dark(#26344a18,#0004);z-index:2;padding:18px;display:flex;flex-direction:column;gap:21px; }
+#envdock-directions .ed-field { display:flex;flex-direction:column;gap:7px;min-width:0; }
+#envdock-directions .ed-field>span { color:var(--ed-muted);font-size:11px; }
+#envdock-directions .ed-field code { overflow-wrap:anywhere; }
+#envdock-directions .ed-source-step { display:grid;grid-template-columns:12px 1fr;align-items:center;gap:4px; }
+#envdock-directions .ed-source-step small { grid-column:2; }
+#envdock-directions .ed-folio { --ed-bg:light-dark(#f5f4f0,#252724);--ed-panel:light-dark(#fdfcf9,#2b2e29);--ed-chrome:light-dark(#ecece5,#20231f);--ed-soft:light-dark(#eeeee7,#32372e);--ed-text:light-dark(#343f36,#e0e5dc);--ed-muted:light-dark(#66715f,#abb6a2);--ed-line:light-dark(#dcdfd4,#424b3a);--ed-accent:light-dark(#4c6a50,#a5c29b);--ed-selected:light-dark(#e0e9dc,#394b36);--ed-code:light-dark(#fdfcf9,#252c23); }
+#envdock-directions .ed-library { display:flex;flex-direction:column;gap:8px;background:var(--ed-chrome);width:188px;flex-shrink:0;padding:23px 15px;border-right:1px solid var(--ed-line); }
+#envdock-directions .ed-library-item { display:flex;align-items:center;gap:9px;padding:8px;border-radius:5px;font-size:12px; }
+#envdock-directions .ed-library hr { border:0;border-top:1px solid var(--ed-line);width:100%;margin:17px 0; }
+#envdock-directions .ed-reading { flex:1;min-width:0;padding:27px 38px 19px;display:flex;flex-direction:column; }
+#envdock-directions .ed-eyebrow { color:var(--ed-muted);font-size:11px;letter-spacing:.8px;margin-bottom:10px; }
+#envdock-directions .ed-reading-title { display:flex;gap:12px;align-items:center;margin-bottom:20px; }
+#envdock-directions .ed-reading-url { display:flex;align-items:center;gap:14px;margin-bottom:17px;font-size:12px; }
+#envdock-directions .ed-request-details { border:1px solid var(--ed-line);border-radius:5px;background:var(--ed-panel);margin-bottom:28px; }
+#envdock-directions .ed-request-details summary { display:flex;align-items:center;gap:14px;padding:10px 12px;cursor:pointer;font-size:12px;list-style:none; }
+#envdock-directions .ed-request-details summary svg { margin-left:auto; }
+#envdock-directions .ed-config-fields { display:flex;gap:14px;padding:0 12px 12px;flex-wrap:wrap; }
+#envdock-directions .ed-config-fields label { display:flex;flex:1;flex-direction:column;gap:4px;font-size:11px; }
+#envdock-directions .ed-config-fields input { width:100%;min-width:70px;background:var(--ed-bg);border:1px solid var(--ed-line);color:var(--ed-text);padding:4px 7px;border-radius:3px; }
+#envdock-directions .ed-reading-toolbar { display:flex;align-items:center;gap:14px;margin-bottom:12px;font-size:12px; }
+#envdock-directions .ed-text-button { border:1px solid var(--ed-line);border-radius:4px;background:transparent;padding:4px 9px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px; }
+#envdock-directions .ed-text-button.ed-tab-on { background:var(--ed-selected);border-color:var(--ed-selected); }
+#envdock-directions .ed-text-button.ed-tab-on::after { display:none; }
+#envdock-directions .ed-document { border-top:2px solid var(--ed-accent);background:var(--ed-panel);padding:14px 10px 0; }
+#envdock-directions .ed-document-path { padding:0 12px 10px;font-size:12px; }
+#envdock-directions .ed-airy-table td { padding-top:18px;padding-bottom:18px; }
+#envdock-directions .ed-status-tag { background:var(--ed-selected);padding:3px 8px;border-radius:3px;color:var(--ed-accent); }
+#envdock-directions .ed-document-meta { display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:17px 12px;color:var(--ed-muted);font-size:11px; }
+#envdock-directions .ed-reading-bottom { display:flex;gap:12px;margin-top:auto;padding-top:20px;font-size:11px; }
+#envdock-directions .ed-folio-json { background:var(--ed-panel);padding:16px; }
+#envdock-directions .ed-grid-design { --ed-accent:light-dark(#62508f,#c7b5e2);--ed-selected:light-dark(#ece5f7,#40364f); }
+#envdock-directions .ed-horizontal-nav { display:flex;gap:29px;padding:0 28px;background:var(--ed-panel);border-bottom:1px solid var(--ed-line);min-height:45px;align-items:center;font-size:12px; }
+#envdock-directions .ed-horizontal-nav .ed-active { color:var(--ed-accent);background:none;border-bottom:2px solid var(--ed-accent);align-self:stretch;display:flex;align-items:center; }
+#envdock-directions .ed-matrix-main { padding:25px 28px 22px;flex:1; }
+#envdock-directions .ed-matrix-heading { display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:23px; }
+#envdock-directions .ed-matrix { display:grid;grid-template-columns:125px repeat(3,minmax(0,1fr));gap:7px; }
+#envdock-directions .ed-matrix-label { font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:5px;padding:0 9px 4px; }
+#envdock-directions .ed-matrix-service { display:flex;flex-direction:column;gap:2px;justify-content:center;padding:8px; }
+#envdock-directions .ed-cell { background:var(--ed-panel);border:1px solid var(--ed-line);border-radius:5px;display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:12px 14px;text-align:left;min-width:0; }
+#envdock-directions .ed-cell.ed-active { background:var(--ed-selected);border-color:var(--ed-accent); }
+#envdock-directions .ed-cell code { font-size:11px;overflow-wrap:anywhere; }
+#envdock-directions .ed-cell-state { display:flex;align-items:center;gap:6px;font-size:11px; }
+#envdock-directions .ed-binding { margin-top:23px;background:var(--ed-panel);border:1px solid var(--ed-line);border-radius:6px;padding:15px 17px; }
+#envdock-directions .ed-binding-heading { display:flex;align-items:center;gap:12px;margin-bottom:14px; }
+#envdock-directions .ed-binding-details { display:grid;grid-template-columns:2fr 1fr;gap:20px; }
+#envdock-directions .ed-binding-foot { font-size:11px;color:var(--ed-muted);margin-top:15px;border-top:1px solid var(--ed-line);padding-top:10px; }
+#envdock-directions .ed-trace { --ed-accent:light-dark(#8b5635,#e3b28f);--ed-selected:light-dark(#f1e3d8,#493b31);--ed-bg:light-dark(#f4f3f0,#232321);--ed-panel:light-dark(#ffffff,#2b2b29);--ed-chrome:light-dark(#e9e7e2,#1c1c1b);--ed-line:light-dark(#dedbd4,#47443f);--ed-muted:light-dark(#716b62,#b8b1a5);--ed-text:light-dark(#3c3b37,#e4e0d8);--ed-code:light-dark(#fcfbf9,#252521); }
+#envdock-directions .ed-history { background:var(--ed-panel);width:218px;flex-shrink:0;border-right:1px solid var(--ed-line);padding:20px 12px;display:flex;flex-direction:column;gap:9px; }
+#envdock-directions .ed-history-day { color:var(--ed-muted);font-size:11px;margin:14px 5px 4px; }
+#envdock-directions .ed-history-item { display:flex;flex-direction:column;gap:6px;padding:13px 10px;border:1px solid transparent;background:transparent;border-radius:5px;text-align:left;font-size:12px; }
+#envdock-directions .ed-history-item.ed-active { background:var(--ed-selected);border-color:var(--ed-accent); }
+#envdock-directions .ed-history-item>span { display:flex;align-items:center;justify-content:space-between;gap:14px; }
+#envdock-directions .ed-history-item code { font-size:11px;color:var(--ed-muted); }
+#envdock-directions .ed-investigation { flex:1;min-width:0;padding:27px 26px 20px;display:flex;flex-direction:column; }
+#envdock-directions .ed-trace-title { display:flex;align-items:center;gap:14px;margin-bottom:21px; }
+#envdock-directions .ed-trace-context { display:flex;align-items:center;gap:15px;font-size:11px;padding-bottom:17px;border-bottom:1px solid var(--ed-line);flex-wrap:wrap; }
+#envdock-directions .ed-compare-toolbar { display:flex;align-items:center;gap:10px;margin:18px 0 14px;font-size:11px; }
+#envdock-directions .ed-compare-toolbar label { display:flex;align-items:center;gap:7px; }
+#envdock-directions .ed-compare-toolbar input { accent-color:var(--ed-accent); }
+#envdock-directions .ed-diff-grid { display:grid;grid-template-columns:1fr 1fr;background:var(--ed-code);border:1px solid var(--ed-line);border-radius:5px; }
+#envdock-directions .ed-diff-grid>section { min-width:0; }
+#envdock-directions .ed-diff-grid>section+section { border-left:1px solid var(--ed-line); }
+#envdock-directions .ed-diff-label { padding:10px 13px;display:flex;justify-content:space-between;font-size:11px;color:var(--ed-muted);border-bottom:1px solid var(--ed-line); }
+#envdock-directions .ed-diff-grid pre { padding:14px 12px 25px; }
+#envdock-directions .ed-diff-add { display:inline-block;width:100%;background:light-dark(#e4f1e9,#293d31); }
+#envdock-directions .ed-diff-remove { display:inline-block;width:100%;background:light-dark(#f7e7e8,#422e31); }
+#envdock-directions .ed-change-detail { display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:14px 0;font-size:11px; }
+#envdock-directions .ed-change-detail>span { display:inline-flex;align-items:center;gap:6px; }
+#envdock-directions .ed-trace-actions { margin-top:auto;display:flex;align-items:center;gap:10px;font-size:11px;padding-top:18px; }
+@media(max-width:760px) {
+  #envdock-directions .ed-window { min-height:850px; }
+  #envdock-directions .ed-demo { padding-right:0; }
+  #envdock-directions .ed-tree { width:155px;padding-left:9px;padding-right:9px; }
+  #envdock-directions .ed-reading { padding:26px 22px; }
+  #envdock-directions .ed-history { width:180px; }
+  #envdock-directions .ed-investigation { padding:25px 18px; }
+  #envdock-directions .ed-diff-grid { grid-template-columns:1fr; }
+  #envdock-directions .ed-diff-grid>section+section { border-left:0;border-top:1px solid var(--ed-line); }
+  #envdock-directions .ed-diff-grid pre { padding:9px 12px;line-height:1.55; }
+  #envdock-directions .ed-matrix { grid-template-columns:90px repeat(3,minmax(0,1fr));gap:5px; }
+  #envdock-directions .ed-matrix-main { padding:24px 17px; }
+  #envdock-directions .ed-cell { padding:12px 8px; }
+}
+@media(max-width:540px) {
+  #envdock-directions .ed-window { min-height:1120px; }
+  #envdock-directions .ed-body { flex-direction:column; }
+  #envdock-directions .ed-chrome { padding:10px 12px;gap:8px; }
+  #envdock-directions .ed-demo { width:100%; }
+  #envdock-directions .ed-rail { width:auto;border-right:0;border-bottom:1px solid var(--ed-line);padding:10px 15px;flex-direction:row;gap:22px; }
+  #envdock-directions .ed-tree { width:auto;border-right:0;border-bottom:1px solid var(--ed-line);display:grid;grid-template-columns:1fr 1fr;padding:12px; }
+  #envdock-directions .ed-tree .ed-folder,#envdock-directions .ed-tree-bottom { display:none; }
+  #envdock-directions .ed-tree .ed-section-label,#envdock-directions .ed-search { grid-column:1/-1;margin:0; }
+  #envdock-directions .ed-work { min-height:640px; }
+  #envdock-directions .ed-context { padding:8px 12px;gap:8px;flex-wrap:wrap; }
+  #envdock-directions .ed-url { margin:12px;gap:9px; }
+  #envdock-directions .ed-send { padding:8px; }
+  #envdock-directions .ed-tabs { padding:10px 12px;gap:13px;flex-wrap:wrap; }
+  #envdock-directions .ed-response-head { flex-wrap:wrap;padding:8px 12px;gap:10px; }
+  #envdock-directions .ed-response-head .ed-spacer { display:none; }
+  #envdock-directions .ed-params,#envdock-directions .ed-response-content { padding:12px; }
+  #envdock-directions .ed-inspector { width:min(260px,100%); }
+  #envdock-directions .ed-library { width:auto;display:grid;grid-template-columns:1fr 1fr;border-right:0;border-bottom:1px solid var(--ed-line);gap:4px;padding:12px; }
+  #envdock-directions .ed-library hr { display:none; }
+  #envdock-directions .ed-library>.ed-section-label,#envdock-directions .ed-library>.ed-subtle { grid-column:1/-1; }
+  #envdock-directions .ed-reading { padding:25px 14px;min-height:690px; }
+  #envdock-directions .ed-reading-toolbar { flex-wrap:wrap;gap:10px; }
+  #envdock-directions .ed-reading-bottom { flex-wrap:wrap; }
+  #envdock-directions .ed-request-details summary { flex-wrap:wrap;gap:6px; }
+  #envdock-directions .ed-horizontal-nav { padding:12px;gap:18px;flex-wrap:wrap; }
+  #envdock-directions .ed-matrix-heading { flex-wrap:wrap; }
+  #envdock-directions .ed-matrix-heading h2 { font-size:21px; }
+  #envdock-directions .ed-matrix { grid-template-columns:60px repeat(3,minmax(0,1fr));gap:4px; }
+  #envdock-directions .ed-matrix-label { flex-direction:column;align-items:flex-start;padding:0 3px 7px;font-size:11px; }
+  #envdock-directions .ed-matrix-service { padding:4px 0;font-size:11px; }
+  #envdock-directions .ed-cell { padding:10px 5px;gap:9px; }
+  #envdock-directions .ed-cell code { word-break:break-all; }
+  #envdock-directions .ed-cell-state { gap:3px;font-size:11px;flex-wrap:wrap; }
+  #envdock-directions .ed-binding { padding:14px 12px; }
+  #envdock-directions .ed-binding-details { grid-template-columns:1fr;gap:14px; }
+  #envdock-directions .ed-binding-heading { flex-wrap:wrap; }
+  #envdock-directions .ed-history { width:auto;display:grid;grid-template-columns:1fr;gap:5px;border-right:0;border-bottom:1px solid var(--ed-line);padding:12px; }
+  #envdock-directions .ed-history-day { margin:3px; }
+  #envdock-directions .ed-history-item { gap:3px;padding:8px; }
+  #envdock-directions .ed-history-item code { display:none; }
+  #envdock-directions .ed-history>.ed-subtle,#envdock-directions .ed-history>.ed-spacer { display:none; }
+  #envdock-directions .ed-investigation { min-height:690px;padding:23px 14px; }
+  #envdock-directions .ed-compare-toolbar { flex-wrap:wrap; }
+  #envdock-directions .ed-trace-actions { flex-wrap:wrap; }
+}
+@media(pointer:coarse) { #envdock-directions .ed-window button { min-height:44px; } }
+</style>
+<script>
+(() => {
+  const root = document.getElementById('envdock-directions');
+  const dock = root.querySelector('.ed-dock');
+  const folio = root.querySelector('.ed-folio');
+  const matrix = root.querySelector('.ed-grid-design');
+  const trace = root.querySelector('.ed-trace');
+  const defaults = { dockLens:'json', context:false, folioView:'table', service:'orders', env:'dev', record:2, compare:true, request:'orders' };
+  let saved = window.openai?.widgetState?.privateContent;
+  let state = { ...defaults, ...(saved && typeof saved === 'object' ? saved : {}) };
+  function persist() {
+    if (window.openai?.setWidgetState) window.openai.setWidgetState({modelContent:{preview:'EnvDock UI 方案',environment:state.env,service:state.service},privateContent:state}).catch(() => {});
+  }
+  const originalDockJson=dock.querySelector('[data-json]').innerHTML;
+  const requestSamples={orders:{path:'/v1/orders',name:'查询订单'},detail:{path:'/v1/orders/OD-2048',name:'订单详情',body:'{\n  "id": "OD-2048",\n  "status": "paid",\n  "total": 128.00\n}'},health:{path:'/health',name:'服务状态',body:'{\n  "status": "ok",\n  "service": "orders"\n}'}};
+  function renderDock() {
+    if(!requestSamples[state.request]) state.request='orders';
+    const sample=requestSamples[state.request];
+    const list=state.request==='orders';
+    dock.querySelector('[data-dock-path]').textContent=sample.path;
+    dock.querySelector('.ed-current-title').textContent=sample.name;
+    dock.querySelectorAll('[data-request]').forEach(b=>b.classList.toggle('ed-active',b.dataset.request===state.request));
+    const json=dock.querySelector('[data-json]');
+    if(list) json.innerHTML=originalDockJson; else json.textContent=sample.body;
+    dock.querySelector('.ed-params').hidden=!list;
+    dock.querySelectorAll('[data-context]').forEach(b=>b.hidden=!list);
+    dock.querySelector('[data-lens="table"]').disabled=!list;
+    if(!list){state.dockLens='json';state.context=false;}
+    const table = state.dockLens === 'table';
+    dock.querySelector('[data-json]').hidden = table;
+    dock.querySelector('[data-table]').hidden = !table;
+    dock.querySelectorAll('[data-lens]').forEach(b => { const active = b.dataset.lens === state.dockLens; b.classList.toggle('ed-tab-on',active); b.setAttribute('aria-pressed',String(active)); });
+    dock.querySelector('.ed-inspector').hidden = !state.context;
+    dock.querySelectorAll('[data-context]').forEach(b => b.setAttribute('aria-expanded',String(state.context)));
+  }
+  dock.querySelectorAll('[data-lens]').forEach(b => b.addEventListener('click',() => {state.dockLens=b.dataset.lens;renderDock();persist();}));
+  dock.querySelectorAll('[data-context]').forEach(b => b.addEventListener('click',() => {state.context=!state.context;renderDock();persist();}));
+  dock.querySelector('[data-close-context]').addEventListener('click',() => {state.context=false;renderDock();dock.querySelector('[data-context]').focus();persist();});
+  dock.addEventListener('keydown',e => { if(e.key==='Escape' && state.context) {state.context=false;renderDock();dock.querySelector('[data-context]').focus();persist();} });
+  dock.querySelector('[data-search]').addEventListener('input',e => { const value=e.target.value.trim().toLowerCase();dock.querySelectorAll('[data-request]').forEach(b => b.hidden=!b.textContent.toLowerCase().includes(value)); });
+  dock.querySelectorAll('[data-request]').forEach(b => b.addEventListener('click',() => {state.request=b.dataset.request;renderDock();dock.querySelector('[data-send-status]').textContent='已切换示例接口';persist();}));
+  dock.querySelector('[data-send]').addEventListener('click',() => {dock.querySelector('[data-send-status]').textContent='演示完成 · 200 OK';dock.querySelector('[data-duration]').textContent='126 ms';});
+  function renderFolio() { const json=state.folioView==='json';folio.querySelector('[data-folio-json]').hidden=!json;folio.querySelector('[data-folio-table]').hidden=json;folio.querySelectorAll('[data-folio-view]').forEach(b=>{const active=b.dataset.folioView===state.folioView;b.classList.toggle('ed-tab-on',active);b.setAttribute('aria-pressed',String(active));}); }
+  folio.querySelectorAll('[data-folio-view]').forEach(b=>b.addEventListener('click',()=>{state.folioView=b.dataset.folioView;renderFolio();persist();}));
+  const serviceNames={orders:'订单服务',users:'用户服务',files:'文件服务'};
+  const environmentNames={dev:'开发环境',test:'测试环境',prod:'生产环境'};
+  function renderMatrix() {
+    if(!serviceNames[state.service]) state.service='orders';
+    if(!environmentNames[state.env]) state.env='dev';
+    matrix.querySelectorAll('[data-service]').forEach(b=>{const active=b.dataset.service===state.service&&b.dataset.env===state.env;b.classList.toggle('ed-active',active);b.setAttribute('aria-pressed',String(active));});
+    const unbound=state.service==='files'&&state.env==='test';
+    matrix.querySelector('[data-binding-name]').textContent=serviceNames[state.service]+' / '+environmentNames[state.env];
+    matrix.querySelector('[data-binding-url]').textContent=unbound?'尚未配置基础地址':'https://'+state.service+(state.env==='prod'?'':'.'+state.env)+'.example';
+    matrix.querySelector('[data-binding-state]').textContent=unbound?'未绑定':state.env==='prod'?'生产环境':'已配置';
+    matrix.querySelector('[data-binding-state]').classList.toggle('ed-risk',state.env==='prod');
+    matrix.querySelector('[data-binding-note]').textContent=unbound?'此绑定未启用，配置基础地址后才可使用。':state.env==='prod'?'生产环境：发送请求仍需明确确认；选择单元格只查看配置。':'接口路径共用；请求参数与正文按环境独立保存。';
+  }
+  matrix.querySelectorAll('[data-service]').forEach(b=>b.addEventListener('click',()=>{state.service=b.dataset.service;state.env=b.dataset.env;renderMatrix();persist();}));
+  const records=[{time:'14:28:16',status:'401 Unauthorized',body:'{\n  "code": "UNAUTHORIZED",\n  "message": "Token expired"\n}'},{time:'14:30:42',status:'200 OK',body:'{\n  "id": "OD-2048",\n  "status": "pending",\n  "total": 128.00\n}'},{time:'14:32:08',status:'200 OK',body:'{\n  "id": "OD-2048",\n  "status": "paid",\n  "total": 128.00\n}'}];
+  const initialTraceBody=trace.querySelector('[data-trace-body]').innerHTML;
+  function renderTrace() {
+    if(!records[state.record]) state.record=2;
+    const record=records[state.record]; const comparing=state.compare&&state.record===2;
+    trace.querySelectorAll('[data-record]').forEach(b=>{const active=Number(b.dataset.record)===state.record;b.classList.toggle('ed-active',active);b.setAttribute('aria-pressed',String(active));});
+    trace.querySelectorAll('[data-trace-time]').forEach(el=>el.textContent=record.time);
+    const status=trace.querySelector('[data-trace-status]');status.textContent=record.status;status.classList.toggle('ed-success',state.record!==0);status.classList.toggle('ed-risk',state.record===0);
+    const checkbox=trace.querySelector('[data-compare]');checkbox.disabled=state.record!==2;checkbox.checked=comparing;
+    trace.querySelector('[data-baseline-panel]').hidden=!comparing;
+    trace.querySelector('.ed-diff-grid').style.gridTemplateColumns=comparing?'':'1fr';
+    trace.querySelector('[data-change-detail]').hidden=!comparing;
+    trace.querySelector('[data-change-summary]').textContent=comparing?'1 处修改':state.record===0?'失败响应':'单份响应';
+    const body=trace.querySelector('[data-trace-body]');if(state.record===2&&comparing)body.innerHTML=initialTraceBody;else body.textContent=record.body;
+  }
+  trace.querySelectorAll('[data-record]').forEach(b=>b.addEventListener('click',()=>{state.record=Number(b.dataset.record);trace.querySelector('[data-restore-status]').textContent='历史与当前草稿独立';renderTrace();persist();}));
+  trace.querySelector('[data-compare]').addEventListener('change',e=>{state.compare=e.target.checked;renderTrace();persist();});
+  trace.querySelector('[data-restore]').addEventListener('click',()=>{trace.querySelector('[data-restore-status]').textContent='已演示恢复 · 保持未发送';});
+  function renderAll(){renderDock();renderFolio();renderMatrix();renderTrace();}
+  renderAll();
+  window.addEventListener('openai:set_globals',event=>{const incoming=event.detail?.globals?.widgetState?.privateContent;if(incoming&&typeof incoming==='object'){state={...defaults,...incoming};renderAll();}});
+  if(globalThis.Tweak) {
+    root.querySelectorAll('.ed-window').forEach(el=>{
+      const design={radius:8,textSize:13};
+      const render=()=>{el.style.setProperty('--ed-radius',design.radius+'px');el.style.setProperty('--ed-font',design.textSize+'px');};
+      const tweak=new Tweak({container:el,onChange:render});
+      tweak.addSlider(design,'radius',{label:'窗口圆角',min:0,max:16,unit:'px'});
+      tweak.addSlider(design,'textSize',{label:'界面字号',min:12,max:15,unit:'px'});
+    });
+  }
+})();
+</script>

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { formatJson } from '../lib/json-format';
-import { ArrowUpRight, Braces, ChevronDown, ChevronUp, Clock3, Copy, Ellipsis, Eye, Search, Send, Square, WandSparkles, X } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, ChevronUp, Clock3, Copy, Ellipsis, Eye, ScanLine, Search, WandSparkles, X } from 'lucide-react';
 import type { Workbench } from '../hooks/useWorkbench';
 import type { TemporaryRequestsModel } from '../hooks/useTemporaryRequests';
 import type { Environment, RequestDefinition, Service } from '../types';
@@ -9,8 +10,11 @@ import { PairsEditor } from './PairsEditor';
 import { VariablesEditor } from './VariablesEditor';
 import { AuthEditor } from './AuthEditor';
 import { FormEditor } from './FormEditor';
+import { VariableSources } from './VariableSources';
+import { useRequestSourceLayout } from './RequestSourceLayout';
 import type { BodyMatch } from './CodeEditor';
 import type { JsonRange } from '../lib/json-inspection';
+import './dock-panels.css';
 
 const CodeEditor = lazy(() => import('./CodeEditor'));
 
@@ -19,7 +23,8 @@ export function RequestEditor({ model, onConfigureAddresses, onTemporaryRequest 
   const service = model.workspace.services.find(s => s.id === model.request?.serviceId);
   return <RequestEditorContent model={model} environment={model.environment} service={service}
     baseUrl={binding?.enabled ? binding.baseUrl : undefined} copyCurl={model.copyCurl} onTemporaryRequest={onTemporaryRequest}
-    variables={<VariablesEditor model={model} onConfigureAddresses={onConfigureAddresses} />} />;
+    variables={showPreview => <VariablesEditor model={model} hidePreview={!showPreview} onConfigureAddresses={onConfigureAddresses} />}
+    previewStale={model.previewStale} loading={model.loading} />;
 }
 
 export function TemporaryRequestEditor({ model }: { model: TemporaryRequestsModel }) {
@@ -29,9 +34,10 @@ export function TemporaryRequestEditor({ model }: { model: TemporaryRequestsMode
 type EditorModel = Pick<Workbench, 'request' | 'execution' | 'preview' | 'busy' | 'updateRequest' | 'execute' | 'cancel' | 'setNotice'> & {
   pickFile: () => Promise<string | null>;
 };
-function RequestEditorContent({ model, temporary = false, environment, service, baseUrl, copyCurl, variables, onTemporaryRequest }: {
+function RequestEditorContent({ model, temporary = false, environment, service, baseUrl, copyCurl, variables, onTemporaryRequest, previewStale = false, loading = false }: {
   model: EditorModel; temporary?: boolean; environment?: Environment; service?: Service;
-  baseUrl?: string; copyCurl?: () => Promise<void>; variables?: ReactNode; onTemporaryRequest?: () => void;
+  baseUrl?: string; copyCurl?: () => Promise<void>; variables?: (showPreview: boolean) => ReactNode; onTemporaryRequest?: () => void;
+  previewStale?: boolean; loading?: boolean;
 }) {
   const [tab, setTab] = useState(model.request?.bodyType !== 'none' ? 'body' : 'query');
   const [bodySearchOpen, setBodySearchOpen] = useState(false);
@@ -40,6 +46,29 @@ function RequestEditorContent({ model, temporary = false, environment, service, 
   const bodySearchInput = useRef<HTMLInputElement>(null);
   const [bodyReveal, setBodyReveal] = useState<JsonRange>();
   const menu = useRef<HTMLDetailsElement>(null);
+  const sourceLayout = useRequestSourceLayout();
+  const [sourceOpen, setSourceOpen] = useState(false);
+  const [sourceTarget, setSourceTarget] = useState<string>();
+  const sourceTrigger = useRef<HTMLElement | null>(null);
+  const sourceToggle = useRef<HTMLButtonElement>(null);
+  const sourceFocus = useRef(false);
+  const sourcePreviousTab = useRef(tab);
+  const wideSource = !!sourceLayout?.wide && !!sourceLayout.host;
+  const previousWide = useRef(wideSource);
+  const inlineSource = sourceOpen && !wideSource && (sourceFocus.current || !previousWide.current);
+  useEffect(() => {
+    sourceLayout?.setOpen(sourceOpen && wideSource);
+    return () => sourceLayout?.setOpen(false);
+  }, [sourceLayout?.setOpen, sourceOpen, wideSource]);
+  useEffect(() => {
+    if (sourceOpen && previousWide.current !== wideSource) {
+      if (!wideSource && !sourceFocus.current) {
+        setSourceOpen(false);
+        setSourceTarget(undefined);
+      } else setTab(wideSource ? sourcePreviousTab.current : 'variables');
+    }
+    previousWide.current = wideSource;
+  }, [wideSource, sourceOpen]);
   const { request, execution } = model;
   const bodyType = request?.bodyType ?? 'none';
   const bodyValue = request?.body ?? '';
@@ -63,7 +92,7 @@ function RequestEditorContent({ model, temporary = false, environment, service, 
     setBodyReveal(undefined);
   };
   const openBodySearch = () => {
-    setTab('body');
+    chooseTab('body');
     setBodySearchOpen(true);
     requestAnimationFrame(() => bodySearchInput.current?.focus());
   };
@@ -81,6 +110,36 @@ function RequestEditorContent({ model, temporary = false, environment, service, 
   };
   const update = (patch: Partial<RequestDefinition>) => model.updateRequest(patch);
   const canEdit = temporary || !!environment;
+  const sourceDisabledReason = !desktop ? '浏览器内存预览不解析凭据，也不能生成原生来源。'
+    : !environment ? '请先选择环境。' : !baseUrl ? '当前环境尚未启用地址绑定。'
+      : loading ? '工作区正在加载。' : model.busy ? '正在处理配置，请稍后重试。' : undefined;
+  const closeSources = () => {
+    setSourceOpen(false);
+    setSourceTarget(undefined);
+    if (!wideSource) setTab(sourcePreviousTab.current);
+    requestAnimationFrame(() => {
+      const origin = sourceTrigger.current;
+      if (origin?.isConnected) origin.focus(); else sourceToggle.current?.focus();
+    });
+  };
+  const openSources = (name?: string, trigger?: HTMLElement) => {
+    if (!sourceOpen) sourcePreviousTab.current = tab;
+    sourceTrigger.current = trigger ?? sourceToggle.current;
+    sourceFocus.current = true;
+    setSourceTarget(name);
+    setSourceOpen(true);
+    if (!wideSource) setTab('variables');
+  };
+  const chooseTab = (next: string) => {
+    if (sourceOpen && !wideSource && next !== 'variables') { setSourceOpen(false); setSourceTarget(undefined); }
+    if (sourceOpen && wideSource) sourcePreviousTab.current = next;
+    setTab(next);
+  };
+  const sourceView = sourceOpen ? <div className={wideSource ? 'source-docked' : 'source-inline'} onFocusCapture={() => { sourceFocus.current = true; }} onBlurCapture={event => {
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) sourceFocus.current = false;
+  }}><VariableSources preview={model.preview} stale={previewStale} target={sourceTarget}
+    disabledReason={sourceDisabledReason} busy={model.busy} onGenerate={() => void model.execute(true)}
+    onClose={closeSources} focusOnMount={sourceFocus.current} focusOrigin={sourceTrigger.current} /></div> : null;
   const tabs = [
     { id: 'query', label: 'Params', count: request.query.length },
     { id: 'headers', label: 'Headers', count: request.headers.length },
@@ -101,13 +160,32 @@ function RequestEditorContent({ model, temporary = false, environment, service, 
       model.setNotice('复制失败，请点击请求体后按 Ctrl/Cmd+A 全选，再按 Ctrl/Cmd+C 复制。');
     }
   };
-  return <section className="request-editor" aria-label="请求编辑" onKeyDown={event => {
+  return <section className="request-editor dock-request-editor" aria-label="请求编辑" onKeyDownCapture={event => {
+    if (event.key === 'Escape' && menu.current?.open && !event.defaultPrevented && !document.querySelector('dialog[open]')) {
+      // The timeout shortcut can leave focus on its external trigger or on the
+      // source title in WebKit. Consume only an open menu's Escape before either
+      // target handles it; all other editor shortcuts keep their bubbling order.
+      event.preventDefault();
+      event.stopPropagation();
+      closeMenu();
+      menu.current?.querySelector('summary')?.focus();
+    }
+  }} onKeyDown={event => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f' && ['json', 'text'].includes(request.bodyType)) {
       event.preventDefault();
       openBodySearch();
-    } else if (event.key === 'Escape' && bodySearchOpen) {
-      event.preventDefault();
-      closeBodySearch();
+    } else if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')) {
+      if (bodySearchOpen) {
+        event.preventDefault();
+        event.stopPropagation();
+        closeBodySearch();
+      } else if (sourceOpen) {
+        // WebKit can return focus to the source trigger after its click. Keep
+        // Escape local to this editor even when focus did not enter the portal.
+        event.preventDefault();
+        event.stopPropagation();
+        closeSources();
+      }
     }
   }}>
     {environment?.isProduction && <p className="warning-line">当前为生产环境；发送前需再次确认。取消请求不代表回滚。</p>}
@@ -115,25 +193,31 @@ function RequestEditorContent({ model, temporary = false, environment, service, 
       <select className={`method-${request.method}`} aria-label="请求方法" value={request.method} onChange={e => update({ method: e.target.value })}>{['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'].map(m => <option key={m}>{m}</option>)}</select>
       <input aria-label={temporary ? '请求完整地址' : '接口路径'} autoComplete="off" spellCheck={false} value={request.path} title={temporary ? '输入完整 HTTP/HTTPS 地址，无需配置环境' : baseUrl ?? '当前环境尚未启用地址绑定'} placeholder={temporary ? 'https://example.com/api/users' : '/users/{{userId}}'} onChange={e => update({ path: e.target.value })} />
       {execution?.running
-        ? <button className="cancel-button" aria-label={execution.cancelRequested ? '取消中' : '取消请求'} title="取消请求" disabled={execution.cancelRequested} onClick={() => void model.cancel()}><Square size={15} /></button>
-        : <button className="primary send-button" aria-label="发送请求" title="发送请求 · Ctrl/Cmd+Enter" disabled={!desktop || !canEdit || model.busy} onClick={() => void model.execute()}><Send size={17} /></button>}
+        ? <button className="cancel-button" aria-label={execution.cancelRequested ? '取消中' : '取消请求'} title="取消请求" disabled={execution.cancelRequested} onClick={() => void model.cancel()}>{execution.cancelRequested ? '取消中' : '取消'}</button>
+        : <button className="primary send-button" aria-label="发送请求" title="发送请求 · Ctrl/Cmd+Enter" disabled={!desktop || !canEdit || model.busy} onClick={() => void model.execute()}>发送</button>}
     </div>
     <div className="url-preview">
-      <ArrowUpRight size={13} /><span className="ellipsis" title={model.preview?.url}>{model.preview?.url ?? (desktop ? temporary || baseUrl ? '正在解析脱敏地址…' : '当前环境尚未启用地址绑定' : '浏览器模式不解析凭据、不发送网络请求')}</span>
+      <ArrowUpRight size={13} /><span className="ellipsis" title={model.preview?.url}>{model.preview?.url ?? (!desktop ? '浏览器模式不解析凭据、不发送网络请求'
+        : !temporary && !baseUrl ? '当前环境尚未启用地址绑定' : model.busy ? '正在准备脱敏地址…'
+          : previewStale ? '配置已变化，请重新生成地址预览' : '尚未生成脱敏地址预览')}</span>
+      {model.busy && !execution?.running && <small className="request-preparing" role="status">准备中</small>}
+      {!temporary && <button type="button" className="source-toggle" ref={sourceToggle} aria-expanded={sourceOpen}
+        onClick={event => sourceOpen ? closeSources() : openSources(undefined, event.currentTarget)}><ScanLine size={13} aria-hidden="true" />变量来源</button>}
     </div>
     <div className="editor-tabs">
       <div className="request-config-tabs" role="tablist" aria-label="请求配置">
+        {tabs.filter(t => t.id !== 'variables').map(t => <button role="tab" key={t.id} aria-label={t.id === 'query' ? '参数' : t.id === 'auth' ? '鉴权' : undefined} aria-selected={tab === t.id} onClick={() => chooseTab(t.id)}>{t.label}{!!t.count && <small>{t.count}</small>}</button>)}
         <div className="body-type-tab" data-active={tab === 'body'}>
-          <button role="tab" aria-label="Body" aria-selected={tab === 'body'} title="请求正文" onClick={() => setTab('body')}><Braces size={14} /></button>
-          <select aria-label="正文类型" value={request.bodyType} disabled={!canEdit || model.busy} onFocus={() => setTab('body')} onChange={e => {
+          <button role="tab" aria-label="Body" aria-selected={tab === 'body'} title="请求正文" onClick={() => chooseTab('body')}>Body</button>
+          <select aria-label="正文类型" value={request.bodyType} disabled={!canEdit || model.busy} onFocus={() => chooseTab('body')} onChange={e => {
             const bodyType = e.target.value as RequestDefinition['bodyType'];
-            setTab('body');
+            chooseTab('body');
             update({ bodyType, ...(bodyType === 'form' ? { form: (request.form ?? []).map(f => f.kind === 'file' ? { ...f, enabled: false } : f) } : {}) });
           }}>
-            <option value="none">Body</option><option value="json">JSON</option><option value="text">Text</option><option value="form">Form URL</option><option value="multipart">Multipart</option>
+            <option value="none">无正文</option><option value="json">JSON</option><option value="text">Text</option><option value="form">Form URL</option><option value="multipart">Multipart</option>
           </select>
         </div>
-        {tabs.map(t => <button role="tab" key={t.id} aria-label={t.id === 'query' ? '参数' : t.id === 'auth' ? '鉴权' : undefined} aria-selected={tab === t.id} onClick={() => setTab(t.id)}>{t.label}{!!t.count && <small>{t.count}</small>}</button>)}
+        {tabs.filter(t => t.id === 'variables').map(t => <button role="tab" key={t.id} aria-selected={tab === t.id} onClick={() => chooseTab(t.id)}>{t.label}</button>)}
       </div>
       <div className="editor-tools">
         {copyCurl && <button type="button" className="icon-button request-curl-copy" aria-label="复制脱敏 cURL" title="复制脱敏 cURL" disabled={!desktop || !canEdit || model.busy} onClick={() => void copyCurl()}><Copy size={14} aria-hidden="true" />复制 cURL</button>}
@@ -143,8 +227,6 @@ function RequestEditorContent({ model, temporary = false, environment, service, 
         {tab === 'body' && request.bodyType === 'json' && <button className="icon-button" aria-label="格式化 JSON" title="格式化 JSON · 去除 null 字段和末尾多余逗号" disabled={!canEdit || model.busy} onClick={formatBody}><WandSparkles size={14} /></button>}
         <details className="request-menu" ref={menu} onBlur={event => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) closeMenu();
-        }} onKeyDown={event => {
-          if (event.key === 'Escape') { closeMenu(); menu.current?.querySelector('summary')?.focus(); }
         }}>
           <summary className="icon-button" aria-label="更多请求操作" title="更多请求操作"><Ellipsis size={17} /></summary>
           <div className="request-menu-panel">
@@ -166,16 +248,20 @@ function RequestEditorContent({ model, temporary = false, environment, service, 
       <button type="button" className="icon-button" aria-label="关闭请求体查找" title="关闭查找 · Esc" onClick={closeBodySearch}><X size={13} /></button>
     </div>}
     {!canEdit && <p className="warning-line">请先选择环境再编辑请求参数、鉴权与正文；接口路径在所有环境共用。{onTemporaryRequest && <button className="text-button" onClick={onTemporaryRequest}>没有环境？临时调试</button>}</p>}
-    <fieldset className={`editor-content ${tab === 'body' && ['json', 'text'].includes(request.bodyType) ? 'body-content' : ''}`} role="tabpanel" aria-label={tabLabel} disabled={!canEdit || model.busy}>
-      {tab === 'query' && <PairsEditor value={request.query} onChange={query => update({ query })} />}
-      {tab === 'headers' && <PairsEditor label="请求头" value={request.headers} onChange={headers => update({ headers })} />}
+    <div className="request-tab-content">
+    {inlineSource && sourceView}
+    <fieldset className={`editor-content ${tab === 'body' && ['json', 'text'].includes(request.bodyType) ? 'body-content' : ''}`} role="tabpanel" aria-label={tabLabel} disabled={!canEdit || model.busy} hidden={inlineSource}>
+      {tab === 'query' && <PairsEditor value={request.query} onChange={query => update({ query })} onInspectVariable={temporary ? undefined : openSources} />}
+      {tab === 'headers' && <PairsEditor label="请求头" value={request.headers} onChange={headers => update({ headers })} onInspectVariable={temporary ? undefined : openSources} />}
       {tab === 'auth' && <AuthEditor key={request.id} value={request.auth} onChange={auth => update({ auth })} inherited={!temporary} temporary={temporary} />}
-      {tab === 'body' && (request.bodyType === 'none'
+      {(tab === 'body' || sourceOpen && !wideSource && sourcePreviousTab.current === 'body') && <div className="request-body-content" hidden={tab !== 'body'}>{request.bodyType === 'none'
         ? <div className="table-empty">此请求不发送正文。在上方选择正文类型后开始编辑。</div>
         : request.bodyType === 'form' || request.bodyType === 'multipart'
           ? <FormEditor key={request.id} value={request.form ?? []} multipart={request.bodyType === 'multipart'} onChange={form => update({ form })} pickFile={desktop ? model.pickFile : undefined} disabled={model.busy} />
-          : <Suspense fallback={<div className="table-empty">正在加载正文编辑器…</div>}><CodeEditor value={request.body} isJson={request.bodyType === 'json'} disabled={!canEdit || model.busy} onChange={body => update({ body })} matches={bodySearchMatches} reveal={bodyReveal} /></Suspense>)}
-      {tab === 'variables' && variables}
+          : <Suspense fallback={<div className="table-empty">正在加载正文编辑器…</div>}><CodeEditor value={request.body} isJson={request.bodyType === 'json'} disabled={!canEdit || model.busy} onChange={body => update({ body })} matches={bodySearchMatches} reveal={bodyReveal} /></Suspense>}</div>}
+      {tab === 'variables' && variables?.(!sourceOpen)}
     </fieldset>
+    </div>
+    {sourceOpen && wideSource && sourceLayout?.host && createPortal(sourceView, sourceLayout.host)}
   </section>;
 }

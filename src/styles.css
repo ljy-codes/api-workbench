@@ -152,7 +152,7 @@ kbd { font: 10px "Segoe UI", sans-serif; border: 1px solid #3b3d4d; border-radiu
 .request-node { width: 100%; min-height: 28px; background: transparent; border: 1px solid transparent; justify-content: flex-start; padding: 5px 8px 5px 20px; gap: 6px; font-size: 12px; text-align: left; border-radius: 4px; }
 .request-node.selected { background: #292b3d; border-color: transparent; color: #e0e5ff; box-shadow: inset 2px 0 var(--accent); }
 .method { font: 600 9px Consolas, monospace; min-width: 35px; color: #aaa1f3; }
-.method-GET { color: #6ad3b5; } .method-POST { color: #e3bd6c; } .method-DELETE { color: #ec91a1; } .method-PUT,.method-PATCH { color: #82bafa; }
+.method-GET { color: #e3bd6c; } .method-POST { color: #6ad3b5; } .method-DELETE { color: #ec91a1; } .method-PUT,.method-PATCH { color: #82bafa; }
 .collapsed { transform: rotate(-90deg); }
 .sidebar-empty { padding: 26px 10px; text-align: center; color: #7b8199; }
 .sidebar-empty p { margin: 12px 0; font-size: 12px; }
@@ -166,7 +166,7 @@ kbd { font: 10px "Segoe UI", sans-serif; border: 1px solid #3b3d4d; border-radiu
 .dirty-dot { width: 6px; height: 6px; border-radius: 50%; background: #d1b580; }
 .url-bar { display: flex; height: 38px; flex-shrink: 0; border: 1px solid #343c50; background: #1a1e29; border-radius: 5px; padding: 3px; gap: 4px; }
 .url-bar select { width: 82px; border: none; border-right: 1px solid #383748; border-radius: 0; background: none; color: #80dabd; font: 600 12px Consolas, monospace; padding: 4px 8px; }
-.url-bar input { border: none; background: none; flex: 1; font: 12px Consolas, monospace; }
+.url-bar input { border: none; background: none; flex: 1; min-width: 100px; width: 0; font: 12px Consolas, monospace; }
 .send-button { width: 32px; min-width: 32px; border-radius: 3px; padding: 4px; }
 .cancel-button { color: var(--danger); width: 32px; padding: 4px; }
 .url-preview { display: flex; align-items: center; gap: 7px; min-height: 28px; flex-shrink: 0; color: #a0a7bb; font-size: 11px; }
@@ -522,3 +522,13 @@ kbd { font: 10px "Segoe UI", sans-serif; border: 1px solid #3b3d4d; border-radiu
   .request-tab-actions > small { display: none; }
   .request-tab-actions { gap: 4px; }
 }
+
+/* Dock workspace: persistent context, conditional notices, generous code space. */
+.workspace-notices { flex-shrink: 0; border-bottom: 1px solid var(--border); }
+.workspace-save-error, .background-execution { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 34px; padding: 5px 14px; font-size: 12px; }
+.workspace-save-error { color: var(--danger); background: var(--danger-bg); }
+.workspace-save-error > svg { flex-shrink: 0; }
+.workspace-save-error > span { flex: 1; min-width: 160px; overflow-wrap: anywhere; }
+.workspace-save-error > button { flex-shrink: 0; padding: 4px 10px; }
+.background-execution { color: var(--text-secondary); background: var(--surface-subtle); }
+.save-state.save-failed { color: var(--danger); }

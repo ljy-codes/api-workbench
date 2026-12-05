@@ -1,6 +1,6 @@
 # EnvDock macOS / Windows 功能对照
 
-本表记录共同的业务能力与两个操作系统各自的验收边界。`main` 是功能主线，`windows` 与 `macos` 实现系统适配；**功能和图标必须一致，系统实现方式不要求相同**。既有 Windows 发布基线是 `v2.0.1`；本次 macOS 大版本基线为 `v3.0.0`，Windows 分支在 2026-12-03 清空旧代码，当前为待重建；`v3.0.1` 仅为重建预留号，不是现有可构建候选。源码更新后必须重新核对，不能仅凭沿用版本说明宣称验证完成。
+本表记录共同的业务能力与两个操作系统各自的验收边界。`main` 是功能主线，`windows` 与 `macos-旗舰版` 实现系统适配；**功能和图标必须一致，系统实现方式不要求相同**。2026-12-05 macOS `v4.0.0` 旗舰版已完成泊岸实现与本机验证，并获授权提交 `macos-旗舰版` 及旗舰版标签；尚未合入 main，验证结果见 [版本说明](releases/v4.0.0-macos.md)。既有 macOS 3.0.0 与 Windows 2.0.1 发布状态保留；Windows 分支仍待重建，旧 `v3.0.1` 只是历史任务预留号。接受 4.x 须重新派工固定 main SHA，不能仅凭本地版本说明宣称两端一致。
 
 ## 共同业务能力
 
@@ -19,6 +19,7 @@
 | 1.8.1 | 直接 Bearer Token、完整变量引用、非法混合花括号/控制字符拒绝 | 两端必须提供；共享测试与平台验收共同确认 | `src/components/AuthEditor.tsx`, `src-tauri/src/engine/auth.rs`, `src-tauri/src/store.rs`, `src-tauri/src/engine/tests/v02.rs` |
 | 2.0.1 / 2.0.0 | 快捷键监听稳定化、工作台派生数据记忆化、渲染异常恢复、测试环境兼容、主题弱化文字、启动错误诊断、CSP 加固和版本校验 | 共享行为一致；构建、数据目录和系统适配分别验收 | `src/App.tsx`, `src/hooks/useWorkbench.ts`, `src/components/ErrorBoundary.tsx`, `src/test/setup.ts`, `src-tauri/src/lib.rs`, `src-tauri/tauri.conf.json`, `scripts/check-version.mjs` |
 | macOS 3.0.0 / Windows 3.0.1 待重建目标 | 大版本 UI 工作流、B「双舱桥」统一图标、搜索定位、共享主线同步；平台路径检查、测试密钥和窗口/构建实现分别保留 | macOS 在本机完成 Intel 验收；Windows 3.0.1 仍待目标系统构建与验收，既有 Windows 2.0.1 Release 不改动 | `src/App.tsx`, `src/styles.css`, `assets/brand/mark.svg`, `scripts/check-platform-parity.mjs`, `src-tauri/src/platform_paths.rs` |
+| macOS 4.0.0 本机实施目标 | 泊岸状态归属、文字发送/取消、只读生效来源、快照失效与迟到结果保护、宽窄容器回退 | 本机实施/验收中；DTO/IPC/SQLite 与依赖版本不扩展，完整覆盖链及三类扩展视图延后；未形成新的 main 或 Windows 基线 | `src/App.tsx`, `src/components/RequestEditor.tsx`, `src/components/VariablesEditor.tsx`, `src/hooks/useWorkbench.ts`, `src/styles.css`, `src/themes.css` |
 
 ## 统一品牌图标
 

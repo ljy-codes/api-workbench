@@ -1,6 +1,6 @@
 # EnvDock macOS 适配
 
-当前功能基线为 共享 main / macOS **v3.0.0**；Windows 当前分支已清空等待重建，预留版本为 **v3.0.1**。两端业务功能由同一套 React、TypeScript 和 Rust/Tauri 共享源码提供；跨版本功能逐项对照见 [macOS / Windows 功能对照](macOS-feature-matrix.md)。
+本机 macOS 已切换为 **v4.0.0**，泊岸首期实现、回归测试、Intel 构建及本机回环启动验证已完成。用户后续已授权将源码推送至 `macos-旗舰版` 并创建 `v4.0.0-flagship` 标签，实际覆盖范围见 [4.0.0 本机升级说明](releases/v4.0.0-macos.md)。Windows 当前分支仍已清空等待重建；旧 **v3.0.1** 预留和固定派工 SHA 不变，尚未接受 4.x 新基线。共享业务继续使用同一套 React、TypeScript 和 Rust/Tauri；跨版本边界见 [macOS / Windows 功能对照](macOS-feature-matrix.md)。
 
 ## 源码分析
 
@@ -59,8 +59,8 @@ macOS 保留 Windows 版本的项目、环境、接口、请求、响应、导�
 
 ## 本次交付
 
-macOS 3.0.0 使用 B「双舱桥」图标和共享 main 大版本功能基线，SQLite schema、Bundle ID、数据目录与钥匙串服务保持兼容。
+macOS 4.0.0 沿用 B「双舱桥」图标，SQLite schema、Bundle ID、数据目录与钥匙串服务保持兼容。本次主要改变界面组织与前端预览快照有效性，不增加数据库迁移或更换密钥设施；升级前保留既有应用与完整数据备份。
 
-构建输出为 `src-tauri/target/release/bundle/`（Intel）与 `src-tauri/target/aarch64-apple-darwin/release/bundle/`（arm64）。整理后的当前交付存于本机 `交付产品/EnvDock-macOS-3.0.0/`，包含 DMG、校验文件、许可证、构建与验证信息。
+构建输出为 `src-tauri/target/release/bundle/`（Intel）与 `src-tauri/target/aarch64-apple-darwin/release/bundle/`（arm64）。4.0.0 本机安装包、校验文件、许可证与验证记录整理到 `交付产品/EnvDock-macOS-4.0.0/`。按用户单版本要求，旧 3.0.0 交付、旧应用备份与重复构建应用/安装包已清除；唯一安装应用为 `/Applications/EnvDock.app` 4.0.0，升级前纯数据备份保留。不将交叉编译当作 Apple Silicon 实机启动验收。
 
 Intel 版本必须完成安装启动验证；arm64 需在 Apple Silicon 设备上完成最终启动验收。具体结果以交付目录的 `VERIFICATION.json` 为准。

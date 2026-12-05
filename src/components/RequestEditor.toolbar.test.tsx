@@ -39,6 +39,16 @@ it('常驻显示脱敏 URL 预览', () => {
   expect(screen.queryByRole('button', { name: '关闭地址预览' })).toBeNull();
 });
 
+it('地址预览未生成或已过期时不误示后台解析，仅忙碌时显示准备状态', () => {
+  const { rerender } = render(<RequestEditor model={createModel({ preview: null })} />);
+  expect(screen.getByText('尚未生成脱敏地址预览')).toBeVisible();
+  expect(screen.queryByText('正在解析脱敏地址…')).toBeNull();
+  rerender(<RequestEditor model={createModel({ preview: null, previewStale: true })} />);
+  expect(screen.getByText('配置已变化，请重新生成地址预览')).toBeVisible();
+  rerender(<RequestEditor model={createModel({ preview: null, busy: true })} />);
+  expect(screen.getByText('正在准备脱敏地址…')).toBeVisible();
+});
+
 it('复制脱敏 cURL 作为请求工具按钮显示', () => {
   const copyCurl = vi.fn().mockResolvedValue(undefined);
   render(<RequestEditor model={createModel({ copyCurl })} />);
