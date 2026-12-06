@@ -2,6 +2,7 @@ import { ChevronDown, FolderClosed, FolderPlus, ListCollapse, Plus, Search, Serv
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { RequestDefinition, Workspace } from '../types';
+import './sidebar-dock.css';
 
 type CreateTarget = { kind: 'folder' | 'request'; serviceId: string; parentId: string | null };
 type TreeMenu = { projectId: string | null; serviceId: string; parentId: string | null; x: number; y: number };
@@ -15,6 +16,7 @@ export function Sidebar({ workspace: w, selectedId, onSelect, onManage, onCreate
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const toggle = (id: string) => setCollapsed(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const project = w.projects.find(p => p.id === w.activeProjectId);
+  const environment = w.environments.find(e => e.projectId === project?.id && e.id === project?.activeEnvironmentId);
   const term = search.trim().toLocaleLowerCase();
   const services = w.services.filter(s => s.projectId === w.activeProjectId);
   const menu = !disabled && onCreate && context?.projectId === w.activeProjectId
@@ -101,16 +103,19 @@ export function Sidebar({ workspace: w, selectedId, onSelect, onManage, onCreate
     onCreate?.({ kind, serviceId: menu.serviceId, parentId: menu.parentId });
   };
   const matches = w.requests.filter(r => services.some(s => s.id === r.serviceId)).filter(r => [r.name, r.path, r.method, w.services.find(s => s.id === r.serviceId)?.name].join(' ').toLocaleLowerCase().includes(term));
-  const requestNode = (r: RequestDefinition) => <button key={r.id} className={`request-node ${selectedId === r.id ? 'selected' : ''}`} title={`${r.name}\n${r.method} ${r.path}`} disabled={disabled} onClick={() => onSelect(r.id)} {...contextHandlers(r.serviceId, r.folderId)}><span className={`method method-${r.method}`}>{r.method}</span><span className="ellipsis">{r.name}</span></button>;
+  const requestCount = w.requests.filter(r => services.some(s => s.id === r.serviceId)).length;
+  const requestNode = (r: RequestDefinition) => <button key={r.id} className={`request-node ${selectedId === r.id ? 'selected' : ''}`} aria-current={selectedId === r.id ? 'true' : undefined} title={`${r.name}\n${r.method} ${r.path}`} disabled={disabled} onClick={() => onSelect(r.id)} {...contextHandlers(r.serviceId, r.folderId)}><span className={`method method-${r.method}`}>{r.method}</span><span className="ellipsis">{r.name}</span></button>;
   const requests = (serviceId: string, folderId: string | null) => matches.filter(r => r.serviceId === serviceId && r.folderId === folderId).map(requestNode);
   const folders = (serviceId: string, parentId: string | null, seen = new Set<string>()) => w.folders.filter(f => f.serviceId === serviceId && f.parentId === parentId && !seen.has(f.id)).map(f =>
     <div className="folder-group" key={f.id}>
       <button className="folder-node" title={f.name} onClick={() => toggle(f.id)} aria-expanded={!collapsed.has(f.id)} {...contextHandlers(serviceId, f.id)}><ChevronDown size={12} className={collapsed.has(f.id) ? 'collapsed' : ''} /><FolderClosed size={14} /><span className="ellipsis">{f.name}</span></button>
       {(!collapsed.has(f.id) || term) && <div className="folder-children">{requests(serviceId, f.id)}{folders(serviceId, f.id, new Set([...seen, f.id]))}</div>}
     </div>);
-  return <aside className="sidebar">
-    <div className="sidebar-title"><span>接口集合 <small>{services.reduce((n, s) => n + w.requests.filter(r => r.serviceId === s.id).length, 0)}</small></span><div className="sidebar-actions"><button className="icon-button" aria-label="一键收起" title="收起全部服务和目录，并清除搜索" disabled={disabled || !services.length} onClick={collapseAll}><ListCollapse size={16} /></button><button className="icon-button" aria-label="管理接口集合" disabled={disabled} onClick={onManage}><Plus size={17} /></button></div></div>
-    <label className="search-field"><Search size={15} /><input ref={searchRef} aria-label="搜索接口" value={search} disabled={disabled} onChange={e => setSearch(e.target.value)} placeholder="名称 / 路径 / 方法 / 服务" /><kbd>/</kbd></label>
+  return <aside className="sidebar" data-layout="dock">
+    <header className="sidebar-heading">
+      <div className="sidebar-title"><h2>接口集合 <small aria-label={`${requestCount} 个接口`}>{requestCount}</small></h2><div className="sidebar-actions"><button className="icon-button" aria-label="一键收起" title="收起全部服务和目录，并清除搜索" disabled={disabled || !services.length} onClick={collapseAll}><ListCollapse size={15} /></button><button className="icon-button" aria-label="管理接口集合" title="管理接口集合" disabled={disabled} onClick={onManage}><Plus size={16} /></button></div></div>
+      <label className="search-field"><Search size={14} /><input ref={searchRef} aria-label="搜索接口" value={search} disabled={disabled} onChange={e => setSearch(e.target.value)} placeholder="搜索接口…" /><kbd>/</kbd></label>
+    </header>
     <div className="service-tree">
       {services.filter(s => !term || matches.some(r => r.serviceId === s.id)).map(s => <section key={s.id} className="service-group">
         <button className="service-node" title={`${s.name}\n${w.bindings.find(b => b.serviceId === s.id && b.environmentId === project?.activeEnvironmentId)?.baseUrl || '当前环境未配置地址'}`} onClick={() => toggle(s.id)} aria-expanded={!collapsed.has(s.id)} {...contextHandlers(s.id, null)}><ChevronDown size={13} className={collapsed.has(s.id) ? 'collapsed' : ''} /><Server size={15} /><span className="ellipsis">{s.name}</span><small>{w.requests.filter(r => r.serviceId === s.id).length}</small></button>
@@ -119,7 +124,16 @@ export function Sidebar({ workspace: w, selectedId, onSelect, onManage, onCreate
       {!services.length && <div className="sidebar-empty"><Server size={24} /><p>从第一个服务开始</p><button className="text-button" disabled={disabled} onClick={onManage}>创建项目与服务 →</button></div>}
       {term && !matches.some(r => services.some(s => s.id === r.serviceId)) && <p className="muted padded">没有匹配的接口</p>}
     </div>
-    <div className="sidebar-bottom"><span className="status-dot" />本地工作区<span className="mono">rev {w.revision}</span></div>
+    <section className="sidebar-scope" aria-label="当前范围">
+      <span className="sidebar-scope-label">当前范围</span>
+      <strong className="sidebar-scope-project ellipsis" title={project?.name ?? '尚未选择项目'}>{project?.name ?? '尚未选择项目'}</strong>
+      <div className="sidebar-scope-environment" data-production={!!environment?.isProduction} data-missing={!environment}>
+        <span className={`status-dot ${environment?.isProduction ? 'production' : ''}`} />
+        <span className="ellipsis" title={environment?.name ?? '未选择环境'}>{environment?.name ?? '未选择环境'}</span>
+        {environment?.isProduction && <span className="scope-production">生产</span>}
+      </div>
+      <span className="sidebar-scope-hint">{project ? '草稿与响应按环境隔离' : '创建项目后开始调试'}</span>
+    </section>
     {menu && createPortal(<div ref={menuRef} className="tree-context-menu" role="menu" aria-label="添加目录或接口" style={{ left: menu.x, top: menu.y }} onContextMenu={event => event.preventDefault()} onKeyDown={event => {
       if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
       event.preventDefault();

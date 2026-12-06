@@ -141,7 +141,8 @@ export function useTemporaryRequests() {
   return {
     tabs: session.tabs, selectedId: session.selectedId, request: selected?.request,
     execution: selected?.execution, preview: selected?.preview ?? null,
-    hasRunning: session.tabs.some(tab => tab.execution?.running), busy: false,
+    hasRunning: session.tabs.some(tab => tab.execution?.running),
+    runningCount: session.tabs.filter(tab => tab.execution?.running).length, busy: false,
     baseline, saveBaseline, clearBaseline,
     notice, setNotice, open, select, close, closeAll, updateRequest, execute, cancel,
     clearResponse: () => {

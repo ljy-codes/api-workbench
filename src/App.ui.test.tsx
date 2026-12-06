@@ -40,9 +40,40 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('颜色、快捷键和环境 UI 边界', () => {
-  it('工作台隐藏品牌标题但保留请求响应主区域和项目环境控制', () => {
+  it('正常状态回收独立流程横条，环境与保存状态位于当前请求上下文', () => {
     render(<App />);
-    expect(screen.queryByText('EnvDock')).toBeNull();
+    expect(screen.queryByRole('region', { name: '工作区状态' })).toBeNull();
+    expect(screen.queryByText('PULSE')).toBeNull();
+    expect(screen.getByRole('combobox', { name: '当前环境' })).toBeTruthy();
+    expect(screen.getByText('已保存').closest('.request-context')).toBeTruthy();
+  });
+
+  it('配置保存失败保留持久错误与重试操作', () => {
+    state.model = { ...state.model, dirty: true, saveError: '磁盘不可写' };
+    render(<App />);
+    expect(screen.getByText('保存失败').closest('.request-context')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toContain('磁盘不可写');
+    fireEvent.click(screen.getByRole('button', { name: '重试保存' }));
+    expect(state.model.save).toHaveBeenCalledTimes(1);
+  });
+
+  it('仅当前视图以外仍有执行时显示后台提示', () => {
+    state.model = { ...state.model, hasRunning: true };
+    const { rerender } = render(<App />);
+    expect(screen.getByText(/其他接口或会话仍有请求执行中/)).toBeTruthy();
+    state.model = { ...state.model, execution: { ...state.model.execution!, running: true } };
+    rerender(<App />);
+    expect(screen.queryByText(/其他接口或会话仍有请求执行中/)).toBeNull();
+    state.model = { ...state.model, runningCount: 2 };
+    rerender(<App />);
+    expect(screen.getByText(/其他接口或会话仍有请求执行中/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '环境矩阵' }));
+    expect(screen.getByText(/其他接口或会话仍有请求执行中/)).toBeTruthy();
+  });
+  it('泊岸顶栏显示品牌且保留请求响应主区域和项目环境控制', () => {
+    render(<App />);
+    expect(screen.getByText('EnvDock').closest('header.topbar')).toBeTruthy();
+    expect(screen.getByText('EnvDock 4.0.0').closest('footer')).toBeTruthy();
     expect(screen.queryByText('1.7.0')).toBeNull();
     expect(screen.getByRole('combobox', { name: '当前项目' })).toBeTruthy();
     expect(screen.getByRole('combobox', { name: '当前环境' })).toBeTruthy();

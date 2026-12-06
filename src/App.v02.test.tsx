@@ -138,9 +138,12 @@ describe('0.2 前端联接', () => {
     await waitFor(() => expect(api.preview).toHaveBeenCalledTimes(1));
     await act(async () => {});
     fireEvent.click(screen.getByRole('tab', { name: '变量' }));
-    expect(screen.getByText('environment')).toBeTruthy();
-    expect(screen.getByText('request')).toBeTruthy();
-    expect(screen.getByText('••••••')).toBeTruthy();
+    const sources = screen.getByRole('region', { name: '变量来源' });
+    expect(within(sources).getByText('环境', { exact: true })).toBeTruthy();
+    expect(within(sources).getByText('接口', { exact: true })).toBeTruthy();
+    expect(within(sources).queryByText('environment', { exact: true })).toBeNull();
+    expect(within(sources).queryByText('request', { exact: true })).toBeNull();
+    expect(within(sources).getByText('••••••')).toBeTruthy();
     expect(screen.queryByText('must-not-render')).toBeNull();
   });
   it('文件选择期间锁定编辑，取消不覆盖路径；切回 URL 编码禁用文件项', async () => {

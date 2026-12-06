@@ -63,9 +63,11 @@ it('默认保留响应环境，执行 ID 与地址在详情中按需显示', () 
   render(<ResponsePanel execution={{ id: 'execution-detail', requestId: 'r', requestName: '查询', environment: '开发', running: false, response: { executionId: 'execution-detail', status: 200, statusText: 'OK', durationMs: 1, sizeBytes: 2, body: '{}', headers: [], truncated: false, environmentName: '开发', url: 'https://example.test/path' } }} />);
   expect(screen.getByText('开发')).toBeTruthy();
   expect(screen.queryByText('https://example.test/path')).toBeNull();
+  expect(screen.queryByRole('region', { name: '响应摘要' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: '执行详情' }));
   expect(screen.getByText('execution-detail')).toBeTruthy();
   expect(screen.getByText('https://example.test/path')).toBeTruthy();
+  expect(screen.getByRole('region', { name: '响应摘要' })).toHaveTextContent('请求已完成');
 });
 it('超限响应展示已接收大小并说明停止接收，不声称完整响应', () => {
   render(<ResponsePanel execution={{ id: 'e', requestId: 'r', requestName: '大响应', environment: '开发', running: false, response: { executionId: 'e', status: 200, statusText: 'OK', durationMs: 20, sizeBytes: 2048, body: 'partial', headers: [], truncated: true, environmentName: '开发', url: 'https://example.com' } }} />);
@@ -149,7 +151,7 @@ it('数组嵌套值可跳回 JSON 并选中对应字段，表格模式复制仍�
   const copy = vi.spyOn(navigator.clipboard, 'writeText');
   const raw = '{"data":[{"id":1,"meta":{"enabled":true}}]}';
   render(<ResponsePanel execution={{ id: 'inspect', requestId: 'r', requestName: '定位', environment: '开发', running: false, response: { executionId: 'inspect', status: 200, statusText: 'OK', durationMs: 1, sizeBytes: raw.length, body: raw, headers: [], truncated: false, environmentName: '开发', url: 'https://example.test' } }} />);
-  fireEvent.change(screen.getByLabelText('响应显示格式'), { target: { value: 'table' } });
+  fireEvent.click(screen.getByRole('button', { name: '数组表格视图' }));
   fireEvent.click(await screen.findByRole('button', { name: '查看嵌套值 $.data[0].meta' }));
   expect(screen.getByLabelText('数组单元格详情').textContent).toContain('"enabled": true');
   fireEvent.click(screen.getByRole('button', { name: '复制响应正文' }));

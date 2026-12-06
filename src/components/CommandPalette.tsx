@@ -12,6 +12,7 @@ export function CommandPalette({ commands, disabled = new Set(), onExecute, onCl
   const searchRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
   const visible = useMemo(() => {
     const term = query.trim().toLocaleLowerCase();
     if (!term) return [...commands];
@@ -56,7 +57,7 @@ export function CommandPalette({ commands, disabled = new Set(), onExecute, onCl
         const isDisabled = disabled.has(command.id as CommandId);
         return <button key={command.id} type="button" role="option" aria-selected={index === selectedIndex} disabled={isDisabled} title={isDisabled ? '当前状态不可用' : command.description} onMouseEnter={() => setSelectedIndex(index)} onClick={() => execute(command)}>
           <span className="command-palette-command"><span className="command-palette-check">{index === selectedIndex && !isDisabled ? <Check size={14} aria-hidden="true" /> : null}</span><span><strong>{command.label}</strong><small>{command.group}{isDisabled ? ' · 当前不可用' : ''}</small></span></span>
-          {command.shortcut && <kbd>{formatShortcut(command.shortcut)}</kbd>}
+          {command.shortcut && <kbd>{formatShortcut(command.shortcut, mac)}</kbd>}
         </button>;
       })}
     </div>

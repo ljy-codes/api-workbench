@@ -1,6 +1,6 @@
 [package]
 name = "api-workbench"
-version = "3.0.1"
+version = "4.0.0"
 description = "Local-first API workbench"
 license = "MIT"
 edition = "2021"

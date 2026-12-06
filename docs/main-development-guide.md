@@ -4,21 +4,23 @@
 
 `main` 是 EnvDock 的共享功能与契约主线。它记录每项功能的行为、数据模型、IPC、测试和验收细节，供 `macos` 与 `windows` 实现和同步。
 
+**2026-12-05 旗舰版来源与授权**：4.0.0 泊岸工作台已在 Mac 实现和验证。用户在本机验证后明确授权提交、推送、为分支增加「旗舰版」并创建标签；此前仅本机、不提交的阶段限制已被此新指令替代。macOS 分支更名为 `macos-旗舰版`，标签为 `v4.0.0-flagship`。开工 main 为 `12baecb6a7f00965305e52afacc3137f0358ea81`，原 macos HEAD 为 `e47dfa9922203bd36c301e644d12ee16082bf4bd`。本次不合并 main，也不改 Windows 旧派工 SHA；后续主线同步和新派工仍须单独记录。
+
 ## 分工
 
 | 分支 | 定位 | 工作边界 |
 | --- | --- | --- |
 | `main` | 功能说明与共享基线 | 保存共享 React / TypeScript、Rust 业务、SQLite、IPC、品牌母版、测试和验收规则 |
-| `macos` | 当前主要开发与交付端 | 新功能先在 Mac 实现和验证，再把稳定的共享部分同步回 `main`；负责 WebKit、Keychain、路径、窗口和 `.app/.dmg` |
+| `macos-旗舰版` | 当前主要开发与交付端 | 新功能先在 Mac 实现和验证，再把稳定的共享部分同步回 `main`；负责 WebKit、Keychain、路径、窗口和 `.app/.dmg` |
 | `windows` | 执行者与后续重写端 | 只执行固定 `main` 基线；旧代码清空后复用共享工程重建，只适配明确列出的 Windows 系统差异 |
 
-新功能的第一实现和本机验证在 `macos` 完成。合并到 `main` 时必须同时补齐功能说明、共享类型/IPC、测试和验收条件；`windows` 再按同一契约实现或重写对应系统代码。
+新功能的第一实现和本机验证在 `macos-旗舰版` 完成。合并到 `main` 时必须同时补齐功能说明、共享类型/IPC、测试和验收条件；`windows` 再按同一契约实现或重写对应系统代码。
 
 ### Windows 执行协议
 
 `windows` 是高执行力的实现端，不是产品决策端，也不是新的功能来源。Windows 端只接收明确的 `main` 契约和已验证的 macOS 行为，按清单实现对应的系统适配；不能自行猜测需求、补设计或改变产品规则。
 
-每次 Windows 开工前必须具备：对应的 `main` 提交、功能说明、输入输出/错误语义、迁移要求、Mac 验收结果和平台适配边界。执行顺序固定为：同步 `main` → 逐项映射功能 → 仅实现 Windows 系统差异 → 运行共享测试和一致性检查 → 记录 Windows 原生验收结果。共享行为有疑问时，回到 `main`/`macos` 补契约后再继续。
+每次 Windows 开工前必须具备：对应的 `main` 提交、功能说明、输入输出/错误语义、迁移要求、Mac 验收结果和平台适配边界。执行顺序固定为：同步 `main` → 逐项映射功能 → 仅实现 Windows 系统差异 → 运行共享测试和一致性检查 → 记录 Windows 原生验收结果。共享行为有疑问时，回到 `main`/`macos-旗舰版` 补契约后再继续。
 
 Windows 禁止：自行删减或改名功能、改变文案对应的错误分类、改变 DTO/IPC/SQLite 字段语义、重新设计交互流程、重画图标、引入未经契约批准的自动重试/代理/降级、把 Windows 未验证的包标成 Release。任何与 `main` 的共享代码差异都必须能解释为 Windows 系统适配；解释不了就停工。
 
@@ -45,7 +47,7 @@ Windows 完成后必须交付：共享提交基线、Windows 实现文件、平�
 | 响应分析 | 状态、Headers、正文、JSON 折叠/表格、搜索上下定位、差异、诊断和传输大小一致 | Rust 诊断 DTO + CodeMirror/Worker | 复用同一 UI/解析/诊断代码与限制，禁止重写组件 |
 | 请求历史 | 本机有界持久化、项目/环境筛选、响应对比、恢复草稿、敏感字段不复活一致 | WebView 本机存储 + SQLite 响应缓存 | 固定 WebView localStorage 与 SQLite 缓存；容量和恢复规则原样保留 |
 | 导入导出 | cURL/OpenAPI/JSON 工具、导入格式、导出脱敏和兼容错误一致 | 共享 TypeScript 适配器 | 可使用原生文件选择器，格式与共享适配器保持一致 |
-| 品牌和状态 | B「双舱桥」图标、环境风险、保存/运行状态、Orbit/Blueprint/Pulse 信息层级一致 | `.app/.dmg`、WebKit 窗口和 Keychain | `.exe`/NSIS、WebView2 窗口和 DPAPI；图标母版与状态语义不能变 |
+| 品牌和状态 | B「双舱桥」图标、环境风险、保存/运行状态及泊岸信息归属一致；正常态不保留独立 PULSE 横条 | `.app/.dmg`、WebKit 窗口和 Keychain | 接受新的 main 固定基线后复用同一界面；`.exe`/NSIS、WebView2 和 DPAPI 只作系统适配 |
 
 ## 固定实现方式
 
@@ -74,7 +76,7 @@ Windows 完成后必须交付：共享提交基线、Windows 实现文件、平�
 | --- | --- | --- |
 | 共享单元 | React/TypeScript、Rust 引擎、SQLite 迁移、IPC、导入导出、脱敏 | `npm run test:ci`、`sh scripts/mac.sh test` 或 Windows 等价命令全部通过 |
 | 构建契约 | 类型检查、生产构建、版本、打包、品牌资源 | `npm run check:version`、`npm run build`、`npm run test:packaging` 通过 |
-| 分支一致性 | `src`、共享 Rust、迁移、IPC、依赖、图标 SHA-256 | `node scripts/check-platform-parity.mjs --base main --targets windows,macos` 通过 |
+| 分支一致性 | `src`、共享 Rust、迁移、IPC、依赖、图标 SHA-256 | `node scripts/check-platform-parity.mjs --base main --targets windows,macos-旗舰版` 通过 |
 | Mac 原生 | WebKit、Keychain、路径、窗口、Intel/arm64 包、安装启动 | 在 Mac 上构建、安装、启动、回环请求、签名和图标核对完成 |
 | Windows 原生 | WebView2、DPAPI、路径、窗口、安装卸载、EXE 图标 | 在 Windows 构建机完成安装、启动、升级/卸载和回环请求；不能用 Mac 交叉构建代替 |
 | 产品验收 | 功能矩阵逐项操作、错误/取消/生产确认、旧数据迁移 | 两端用户可见行为一致；平台差异有记录且不改变功能 |

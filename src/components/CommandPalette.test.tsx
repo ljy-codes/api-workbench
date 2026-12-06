@@ -8,7 +8,29 @@ beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
   HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+it.each([
+  ['MacIntel', '⌘ S', '⌘ ⇧ T'],
+  ['iPad', '⌘ S', '⌘ ⇧ T'],
+  ['Win32', 'Ctrl S', 'Ctrl ⇧ T'],
+] as const)('%s 上显示对应平台快捷键，选择执行行为不变', (platform, saveShortcut, restoreShortcut) => {
+  vi.spyOn(navigator, 'platform', 'get').mockReturnValue(platform);
+  const onExecute = vi.fn();
+  const onClose = vi.fn();
+  render(<CommandPalette commands={COMMANDS} onExecute={onExecute} onClose={onClose} />);
+
+  expect(screen.getByRole('option', { name: /保存全部修改/ }).querySelector('kbd')).toHaveTextContent(saveShortcut);
+  expect(screen.getByRole('option', { name: /恢复最近关闭标签/ }).querySelector('kbd')).toHaveTextContent(restoreShortcut);
+
+  fireEvent.keyDown(screen.getByRole('searchbox', { name: '搜索命令' }), { key: 'Enter' });
+  expect(onExecute).toHaveBeenCalledOnce();
+  expect(onExecute).toHaveBeenCalledWith(expect.objectContaining({ id: 'save' }));
+  expect(onClose).toHaveBeenCalledOnce();
+});
 
 it('按关键词过滤、方向键选择并回车执行命令', () => {
   const onExecute = vi.fn();

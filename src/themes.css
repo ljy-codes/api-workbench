@@ -58,8 +58,8 @@
   --code-selection: #526b9966;
   --code-search-bg: #f2cb7c;
   --code-search-text: #292217;
-  --method-get: #7bdcba;
-  --method-post: #edc276;
+  --method-get: #edc276;
+  --method-post: #7bdcba;
   --method-write: #88b8ff;
   --tone-blue: #a9cbe3;
   --tone-blue-bg: #2b3948;
@@ -140,8 +140,8 @@
   --code-selection: #cbd9ee99;
   --code-search-bg: #f9df9a;
   --code-search-text: #513804;
-  --method-get: #08775a;
-  --method-post: #865606;
+  --method-get: #865606;
+  --method-post: #08775a;
   --method-write: #285fae;
   --tone-blue: #335f8d;
   --tone-blue-bg: #edf4fc;
@@ -223,8 +223,8 @@
   --code-selection: #4a4c4e;
   --code-search-bg: #f0cc7a;
   --code-search-text: #2e281c;
-  --method-get: #83d7ba;
-  --method-post: #edc276;
+  --method-get: #edc276;
+  --method-post: #83d7ba;
   --method-write: #8db9ff;
   --tone-blue: #aabfe2;
   --tone-blue-bg: #283142;
@@ -725,3 +725,64 @@
   :root .settings-local { display: none; }
   :root .settings-content { padding: 20px; }
 }
+
+/* Shared Dock surfaces follow the selected theme, including light mode. */
+:root .topbar .save-state { color: var(--text-secondary); }
+:root .topbar .save-state.unsaved { color: var(--warning); }
+:root .topbar .save-state.save-failed { color: var(--danger); }
+:root .response-insight { background: var(--success-bg); border-color: var(--border); color: var(--text); }
+:root .response-insight > svg { color: var(--success); }
+:root .response-insight-metrics { color: var(--text-secondary); }
+:root .response-insight-error { background: var(--danger-bg); color: var(--text); }
+:root .response-insight-error > svg { color: var(--danger); }
+
+/* Dock 4: a global title bar and a workspace context with distinct ownership. */
+:root .dock-app { flex-direction: column; }
+:root .dock-app .dock-body { display: flex; flex: 1; min-height: 0; min-width: 0; overflow: hidden; }
+:root .dock-app .dock-topbar { height: 52px; min-height: 52px; padding: 0 18px; gap: 14px; border-bottom: 1px solid var(--border); background: var(--chrome-bg); }
+:root .dock-app .dock-wordmark { font-size: 18px; font-weight: 600; letter-spacing: .3px; color: var(--text); white-space: nowrap; }
+:root .dock-app .dock-brand-divider { height: 20px; width: 1px; background: var(--border); flex-shrink: 0; }
+:root .dock-app .dock-page-path { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+:root .dock-app .dock-topbar .project-select { min-width: 110px; max-width: 230px; }
+:root .dock-app .dock-topbar .project-select .color-select-trigger { border-color: transparent; background: transparent; font-size: 14px; font-weight: 500; padding: 6px 2px; min-height: 32px; }
+:root .dock-app .dock-topbar .topbar-actions { gap: 12px; }
+:root .dock-app .dock-topbar .topbar-drag-region { min-width: 20px; }
+:root .dock-app .dock-topbar .window-controls { margin-right: -18px; height: 52px; }
+:root .dock-app .rail { width: 48px; background: var(--chrome-bg); border-right: 1px solid var(--border); padding-top: 12px; gap: 14px; }
+:root .dock-app .rail-nav { gap: 12px; }
+:root .dock-app .rail-button { border-radius: 7px; }
+:root .dock-app .rail-button.active { color: var(--accent); background: var(--accent-soft); }
+:root .dock-app .rail-button.active:before { display: none; }
+:root .dock-app .main-content { background: var(--bg); }
+:root .dock-app .request-context { min-height: 46px; height: 46px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 18px; background: var(--panel); border-bottom: 1px solid var(--border); }
+:root .dock-app .request-context-identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
+:root .dock-app .request-context-identity strong { color: var(--text); font-size: 14px; font-weight: 600; }
+:root .dock-app .request-context-identity > span { color: var(--muted); font-size: 11px; max-width: 180px; }
+:root .dock-app .request-context-actions { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+:root .dock-app .request-context .environment-select { max-width: 220px; min-width: 110px; }
+:root .dock-app .request-context .color-select-trigger { background: var(--accent-soft); color: var(--accent); border-color: transparent; padding: 4px 10px; min-height: 28px; font-size: 12px; }
+:root .dock-app .save-state { font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+:root .dock-app .save-state.unsaved { color: var(--warning); }
+:root .dock-app .save-state.save-failed { color: var(--danger); }
+:root .dock-app .request-tabs { background: var(--panel); border-bottom: 1px solid var(--border); padding-inline: 12px; min-height: 30px; }
+:root .dock-app .request-tab { border-radius: 4px 4px 0 0; }
+:root .dock-app .request-tab.active { background: var(--panel-raised); box-shadow: inset 0 -2px var(--accent); }
+:root .dock-app .request-tab.active button { color: var(--text); }
+:root .dock-app .request-tab-actions > small { color: var(--muted); }
+:root .dock-app .request-source-layout { background: var(--panel); }
+:root .dock-app .request-pane { background: var(--panel); }
+:root .dock-app .statusbar { background: var(--chrome-bg); border-color: var(--border); height: 28px; min-height: 28px; padding-inline: 16px; gap: 20px; font-size: 11px; color: var(--muted); }
+:root .dock-app .statusbar .app-version { color: var(--text-secondary); font-weight: 500; letter-spacing: .15px; }
+:root .dock-app .settings-local strong { color: var(--text-secondary); font-size: 12px; font-weight: 500; }
+@media(max-width:1100px) {
+  :root .dock-app .dock-topbar { gap: 10px; padding-inline: 12px; }
+  :root .dock-app .dock-topbar .window-controls { margin-right: -12px; }
+  :root .dock-app .dock-topbar .project-select { max-width: 170px; }
+  :root .dock-app .request-context { padding-inline: 14px; }
+  :root .dock-app .request-context-identity > span { display: none; }
+  :root .dock-app .dock-topbar .topbar-actions { gap: 7px; }
+}
+:root .dock-app { --dock-send-bg: var(--accent); --dock-send-text: var(--chrome-bg); }
+:root[data-theme=light] .dock-app { --dock-send-bg: var(--primary-bg); --dock-send-text: var(--primary-text); }
+:root .dock-app .dock-request-editor .url-bar .send-button.primary { background: var(--dock-send-bg); color: var(--dock-send-text); border-color: transparent; }
+:root .dock-app .dock-request-editor .url-bar .send-button.primary:hover:not(:disabled) { background: var(--dock-send-bg); filter: brightness(1.06); }

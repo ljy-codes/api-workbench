@@ -8,6 +8,7 @@ import { formatBytes } from '../lib/workspace';
 import { jsonNodeAt, jsonRange, type JsonPath, type JsonRange } from '../lib/json-inspection';
 import { JsonInspector } from './JsonInspector';
 import { RequestDiagnosticsPanel } from './RequestDiagnosticsPanel';
+import './dock-panels.css';
 
 const CodeEditor = lazy(() => import('./CodeEditor'));
 const JsonArrayTable = lazy(() => import('./JsonArrayTable').then(module => ({ default: module.JsonArrayTable })));
@@ -78,7 +79,7 @@ export function ResponsePanel({ execution, onClear, baseline, onSaveBaseline, on
     if (!range) return;
     setSelectedPath(path); setReveal(range); setFormat('json'); setInspectorOpen(true);
   };
-  return <section className="response-panel" aria-label="接口响应" onKeyDown={event => {
+  return <section className="response-panel dock-response-panel" aria-label="接口响应" onKeyDown={event => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f' && response) {
       event.preventDefault(); openSearch();
     } else if (event.key === 'Escape' && searchOpen) { event.preventDefault(); closeSearch(); }
@@ -86,18 +87,28 @@ export function ResponsePanel({ execution, onClear, baseline, onSaveBaseline, on
     <header className="response-heading response-toolbar">
       <section className="response-status-bar" role="region" aria-label="响应状态">
         <div className="response-title">
-          {response ? <div className="response-metrics"><span className={response.status < 400 ? 'success-badge' : 'error-badge'}>{response.status} {response.statusText}</span><span><Clock3 size={12} />{response.durationMs} ms</span><span>已接收 {formatBytes(response.sizeBytes)}</span></div> : <strong>响应</strong>}
+          <strong className="response-caption">响应</strong>
+          {response && <div className="response-metrics"><span className={response.status < 400 ? 'success-badge' : 'error-badge'}>{response.status} {response.statusText}</span><span><Clock3 size={12} />{response.durationMs} ms</span><span>已接收 {formatBytes(response.sizeBytes)}</span></div>}
           {execution?.running && <span className="muted"><LoaderCircle className="spin" size={13} />请求进行中</span>}
         </div>
+        {execution && <span className="response-environment ellipsis" title={`本次响应的执行环境：${response?.environmentName ?? execution.environment}`}>{response?.environmentName ?? execution.environment}</span>}
       </section>
       <section className="response-actions-bar" role="region" aria-label="响应操作">
-        {response && <>
+        {response ? <>
           <div role="tablist" aria-label="响应内容">
             <button role="tab" aria-selected={tab === 'body'} onClick={() => setTab('body')}>正文</button>
             <button role="tab" aria-selected={tab === 'headers'} onClick={() => setTab('headers')}>Headers <small>{response.headers.length}</small></button>
           </div>
           {tab === 'body' && <div className="response-actions">
-            <select aria-label="响应显示格式" value={format} onChange={e => { setFormat(e.target.value); setReveal(undefined); }}>
+            <div className="response-lenses" role="group" aria-label="响应视图">
+              {[
+                { id: 'json', label: document.loading ? '处理中…' : validJson ? 'JSON' : 'Text' },
+                { id: 'text', label: '原文' },
+                ...(canInspect ? [{ id: 'table', label: '数组表格' }, { id: 'compare', label: '响应对比' }] : []),
+              ].map(view => <button type="button" key={view.id} aria-label={`${view.label}视图`} aria-pressed={format === view.id}
+                onClick={() => { setFormat(view.id); setReveal(undefined); }}>{view.label}</button>)}
+            </div>
+            <select className="response-format-select" aria-label="响应显示格式" value={format} onChange={e => { setFormat(e.target.value); setReveal(undefined); }}>
               <option value="json">{document.loading ? '处理中…' : validJson ? 'JSON' : 'Text'}</option>
               <option value="text">原始文本</option>
               {canInspect && <><option value="table">数组表格</option><option value="compare">响应对比</option></>}
@@ -110,14 +121,17 @@ export function ResponsePanel({ execution, onClear, baseline, onSaveBaseline, on
             <button className="icon-button" aria-label="查找响应正文" title="查找 · Ctrl/Cmd+F" aria-expanded={searchOpen && showCode} onClick={() => { if (searchOpen && showCode) closeSearch(); else openSearch(); }}><Search size={14} /></button>
             <button className="icon-button" aria-label="复制响应正文" title="复制原始响应正文" onClick={async () => { try { await navigator.clipboard.writeText(response.body); setCopied(true); setCopyError(''); } catch { setCopyError('复制失败，请手动选择正文复制。'); } }}>{copied ? <Check size={14} /> : <Copy size={14} />}</button>
           </div>}
-        </>}
+        </> : <span className="response-awaiting-label">{execution?.running ? '等待本次执行结果' : '正文与响应 Headers'}</span>}
         <div className="response-heading-actions">
-          {execution && <span className="response-environment ellipsis" title={`本次响应的执行环境：${response?.environmentName ?? execution.environment}`}>{response?.environmentName ?? execution.environment}</span>}
-          {execution && <button type="button" className="icon-button" aria-label="执行详情" title="执行详情" aria-expanded={detailsOpen} onClick={() => setDetailsOpen(open => !open)}><Info size={14} /></button>}
+          {execution && <button type="button" className="icon-button execution-details-toggle" aria-label="执行详情" title="执行详情 · 查看网络分析" aria-expanded={detailsOpen} onClick={() => setDetailsOpen(open => !open)}><Info size={14} /><span>网络分析</span></button>}
           {onClear && <button type="button" className="icon-button" aria-label="清除当前响应" title="清除当前接口在当前环境的响应" disabled={!execution || execution.running} onClick={onClear}><Trash2 size={14} /></button>}
         </div>
       </section>
     </header>
+    {execution && detailsOpen && response && <section className={`response-insight ${response.status >= 400 ? 'response-insight-error' : ''}`} aria-label="响应摘要">
+      <div><strong>响应摘要</strong><span>{response.status < 400 ? '请求已完成' : '服务端返回错误'}</span></div>
+      <div className="response-insight-metrics"><span>{outcomeLabel || '已接收响应'}</span>{diagnostics?.httpVersion && <span>{diagnostics.httpVersion}</span>}{diagnostics?.receivedBytes !== undefined && <span>{formatBytes(diagnostics.receivedBytes)} 传输</span>}</div>
+    </section>}
     {execution && detailsOpen && <dl className="execution-context"><dt>接口</dt><dd>{execution.requestName}</dd><dt>执行 ID</dt><dd><code>{execution.id}</code></dd>{response && <><dt>地址</dt><dd><code>{response.url}</code></dd></>}</dl>}
     {execution && detailsOpen && <RequestDiagnosticsPanel diagnostics={execution.diagnostics ?? response?.diagnostics} />}
     {execution?.cancelRequested && <p className="warning-line">已请求取消；服务端可能仍在执行，此操作不代表回滚。</p>}
@@ -127,10 +141,6 @@ export function ResponsePanel({ execution, onClear, baseline, onSaveBaseline, on
       {response.truncated && <p className="warning-line">响应不完整：超过接收上限，已停止接收。以下仅为已接收内容，大小不代表完整响应。</p>}
       {document.notice && <p className="warning-line">{document.notice}</p>}
       {copyError && <p role="alert">{copyError}</p>}
-      <section className={`response-insight ${response.status >= 400 ? 'response-insight-error' : ''}`} aria-label="响应摘要">
-        <div><strong>响应摘要</strong><span>{response.status < 400 ? '请求已完成' : '服务端返回错误'}</span></div>
-        <div className="response-insight-metrics"><span>{outcomeLabel || '已接收响应'}</span>{diagnostics?.httpVersion && <span>{diagnostics.httpVersion}</span>}{diagnostics?.receivedBytes !== undefined && <span>{formatBytes(diagnostics.receivedBytes)} 传输</span>}<button type="button" className="text-button" onClick={() => setDetailsOpen(true)}>查看网络分析</button></div>
-      </section>
       {tab === 'body' ? <>
         {searchOpen && showCode && <div className="response-search">
           <input ref={searchInput} autoFocus type="search" aria-label="搜索响应正文" placeholder="查找 JSON / 文本" value={search} onChange={e => setSearch(e.target.value)} />

@@ -2,6 +2,8 @@
 
 状态：重建规范。`windows` 清空后不代表功能已实现；完成下表全部编号并通过 [验收规范](acceptance.md) 才能恢复“可交付”状态。执行时固定 `main` 的同一个提交 SHA，Mac 与 Windows 的代码、样例、测试均取该提交；不能边实施边选择不同版本的文件。
 
+本分支包含已实现并验证的 macOS 4.0.0 旗舰版；用户后续已授权提交、推送并创建旗舰版标签。本次未产生新的 main / Windows 派工 SHA，旧 Windows 3.0.x 任务仍读其固定提交内契约。4.0.0 不增加 Rust DTO/IPC、数据库迁移、依赖或容量，主要改变界面组织、来源快照有效性和交互。
+
 本轮技术路线固定为复用 `main` 的 React/TypeScript/CSS、Rust/Tauri、SQLite、CodeMirror、reqwest 及现有锁文件。**不得另写一套 UI、请求引擎、变量解析、导入导出、存储业务或主题系统。** Windows 只适配原生窗口、WebView2、文件路径/选择器、DPAPI、构建与安装交付。组件、函数与测试是精确算法定义，下文用于解释它们的用户行为，不能用文字摘要替代原文件。
 
 ## 1. 当前精确契约的位置
@@ -29,7 +31,7 @@
 | F05 请求编辑 | 修改方法、路径、Query、Headers、正文、超时 | Query/Header 保留顺序、重复键、enabled；正文支持 none/json/text/form/multipart。JSON 支持行/块注释，格式化和发送前按现有规则剥离，字符串内注释样式原样保留；非法 JSON/未闭合注释报错 | `RequestEditor.tsx`、`FormEditor.tsx`、`CodeEditor.tsx`、`json-comments.ts`、`engine/body.rs` |
 | F06 URL/变量 | baseUrl + 相对 path + Query；六层变量 | 优先级项目→服务→环境→绑定→接口→本次临时，后层覆盖前层；大小写敏感，空值是有效覆盖，缺失拒绝，非递归替换。保留 gateway 前缀，Query 编码一次；拒绝 path authority、穿越、CR/LF、危险 URL，不猜测其他地址 | `engine/variables.rs`、`url_builder.rs`、`prepare.rs`；Rust engine tests |
 | F07 鉴权/公共 Header | 服务默认 Header/auth；接口继承或覆盖 | auth 缺省继承；显式 none 关闭；支持 Bearer、Basic、API Key header/query。接口 Header 按展开名称忽略大小写覆盖服务整组。凭据支持直接值或合法变量引用；秘密不因普通层覆盖就变成可显示值；拒绝冲突/控制字符 | `AuthEditor.tsx`、`engine/auth.rs`、`prepare.rs`、`store.rs`；`FrontendV02`、Rust `engine/tests/v02.rs` |
-| F08 预览/cURL | 点击预览或复制 cURL | 预览解析来源但不联网/读上传文件；URL/秘密字段遮罩；cURL 仅导出脱敏 POSIX 引号文本，文件路径用占位符，绝不调用 shell 或执行复制的命令。HEAD 行为与现有导出规则一致 | `engine/curl.rs`、`prepare.rs`、`RequestEditor.tsx`；Rust v02 tests |
+| F08 预览/cURL/生效来源 | 点击预览、复制 cURL，或查看已有来源快照 | 打开来源只读取有效脱敏快照；无/失效快照需明确生成动作，沿用先保存再原生解析，不联网/读上传文件。编辑/切换上下文后失效，过期异步结果不回填；只展示生效来源，不推算完整覆盖链。URL/秘密字段遮罩；cURL 仅导出脱敏 POSIX 引号文本，文件路径占位，绝不调用 shell；HEAD 规则不变 | `useWorkbench.ts`、`RequestEditor.tsx`、来源组件、`engine/curl.rs`、`prepare.rs`；前端快照/来源 tests、Rust v02 tests |
 | F09 执行/生产确认 | 点击发送或 Ctrl+Enter | 必须属于已保存图结构，草稿先保存；生产环境确认在联网/读上传文件之前。executionId 关联发起请求和环境，切页/切接口不移走响应；相同接口/环境不能重复并发；不允许前端绕过原生校验 | `useWorkbench.ts`、`lib.rs`、`executions.rs`、`engine.rs`；`App.desktop`、Rust command tests |
 | F10 网络/取消 | HTTP 请求、超时或取消 | 原生 Rust 发送 HTTP/1.x；TLS 证书与主机名检查开启；不跟随重定向、不用系统代理、不自动重试。4xx/5xx 是可查看 HTTP 响应。超时/取消覆盖排队快照、准备、连接、Headers、正文接收；取消不承诺服务端回滚 | `engine.rs`、`engine/transport.rs`、`executions.rs`；Rust engine/diagnostics tests |
 | F11 文件上传 | 原生选择文件、form/multipart 发送 | text form 不读文件；multipart 在授权后受总超时/取消控制地读取；文件/父目录路径按平台验证，用户符号链接/重解析点不可绕过；拒绝文件名控制字符，错误不回显本地秘密路径 | `FormEditor.tsx`、`engine/upload.rs`、`platform_paths.rs`；Rust v02/upload tests |
@@ -41,7 +43,7 @@
 | F17 导入导出 | 文件/粘贴导入、选择项目/环境、cURL/OpenAPI 预览应用 | 仅产生未发送草稿，不执行外部脚本/表达式/网络。支持项目 api-workbench v1/v2、envdock-transfer v1、Postman/Yaak；JSON/YAML安全校验、外部模板/不支持项明确警告；ID 重映射保持归属。导出清已知凭据及文件路径，普通正文需人工复核 | `exchange.ts`、`transfer.ts`、`transfer-adapters/`、`ExchangePanel.tsx`；transfer/exchange tests |
 | F18 OpenAPI | 离线 Swagger 2.0 / OAS 3.0、3.1，新建或更新预览 | 只导入 HTTP 请求子集，所选行应用；预览失效时拒绝覆盖；本地地址、配置、环境覆盖保留；不保存响应 Schema/回调/Webhook，不做通用 Schema 校验或外部 `$ref` 获取 | `openapi.ts`、`OpenApiImportDialog.tsx`；`openapi` / `OpenApiImportDialog` tests |
 | F19 离线工具 | 打开 JSON 工具和开发工具箱 | JSON 格式化/压缩/去 null/折叠/搜索、精确双栏对比、转义还原、路径提取及 JSON/行/CSV/SQL IN 输出；URL/Base64、时间戳、JWT 结构、单引号列表。JWT 不验证签名，工具不联网、不操作数据库，关闭重开清草稿；对话框快捷键不发送工作区请求 | `JsonToolsDialog.tsx`、`JsonCompareTool.tsx`、`JsonStringTool.tsx`、`JsonExtractPanel.tsx`、`DevToolsDialog.tsx`、`json-toolbox.ts`、`dev-tools.ts` |
-| F20 标签/导航/设置 | 侧栏搜索、标签右键、最近关闭、命令面板、主题布局 | 搜索范围、关闭当前/其他/全部、恢复顺序保持现有组件；Mod 键在 Win=Ctrl、Mac=Cmd。命令只提供 `commands.ts` 列表；浅/深/石墨/跟随系统、分屏与尺寸偏好本机保存，旧/坏偏好回退；主屏 Pulse 状态取真实模型，不伪造执行阶段 | `Sidebar.tsx`、`RequestTabs.tsx`、`commands.ts`、`closed-tabs.ts`、`preferences.ts`、`App.tsx` |
+| F20 标签/导航/设置与状态 | 侧栏搜索、标签右键、最近关闭、命令面板、主题布局、来源容器切换 | 搜索/标签/命令范围与快捷键保持；主题、分屏与尺寸偏好仍按原规则本机保存。正常态取消独立 PULSE 横条，项目/活动环境/保存归顶栏，执行归请求，响应归属保持捕获身份，异常/其他进行中请求按需提示。来源默认关闭、宽屏非模态停靠/窄窗变量页签回退，不增加持久偏好或虚构执行阶段 | `Sidebar.tsx`、`RequestTabs.tsx`、`commands.ts`、`closed-tabs.ts`、`preferences.ts`、`App.tsx`、`RequestEditor.tsx` |
 | F21 本地维护 | 备份、清单条/全部缓存，可选清请求正文，空间回收 | 备份仅已保存工作区；未保存草稿不冒充已备份。清条只作用当前接口+环境；工作区清理有确认，执行中不允许；可选清全部项目正文/form 后保存；逐阶段失败真实报告，不宣称部分失败全部完成 | `DataCleanup.tsx`、`useWorkbench.ts`、`store.rs`、`store/responses.rs`、`App.desktop` tests |
 | F22 桌面/交付 | 窗口拖动/最小化/最大化/关闭、重开、多实例、安装升级 | 复用自绘窗口与退出保护，运行中/未保存退出提示；单实例激活已有窗口；启动失败须有安全诊断而非无提示退出。Windows 安装数据路径、DPAPI、WebView2、升级保留/卸载选择按主线脚本执行；图标取 B 母版 | `WindowControls.tsx`、`useNativeClose.ts`、`lib.rs`、`secrets.rs`、`scripts/*.ps1`、`src-tauri/installer/` |
 
@@ -73,6 +75,7 @@ MiB=1024×1024 字节；标明“字符”的项目按 JS 字符长度，不能�
 3. 当前历史读取仅做浅层校验，持久化配额错误被降级处理；不能由此承诺恶意修改的任意 localStorage 都可安全恢复。此类共性缺陷统一反馈 `main`；不通过 Windows 重写 UI/修改测试来掩盖。
 4. Mac Keychain/AES 与 Win DPAPI 密文不可互解；跨平台导入导出用现有脱敏格式并重新填秘密，不能直接复制数据库后承诺凭据迁移成功。Windows 的当前用户 DPAPI 错误必须保持安全分类，不得改为明文回退。
 5. 文件路径只由原生选择器产生，导入内容不能指定导出写入路径；拒绝不支持扩展名、目录、符号链接/重解析点、超限。HTML 排查包只由专用命令写出，不当成项目交换格式。
+6. 来源入口读取的是前端已持有的脱敏 `Preview`，不因打开而调用原生预览或解密。用户显式生成时可按既有原生准备规则处理必要凭据，但秘密明文不回填界面；未知作用域或无结果明确说明。前端快照身份与变更代次不属于新的业务 DTO，也不应落盘存储秘密值。
 6. HTTP 网络仅由 Rust 原生 IPC 发送；WebView/browser preview 不能用 fetch 绕过限制、CORS 或模拟成功响应。浏览器内存预览不提供真实保存/发送。
 
 ## 5. IPC 命令必须完整保留
@@ -95,8 +98,10 @@ MiB=1024×1024 字节；标明“字符”的项目按 JS 字符长度，不能�
 
 诊断 `outcome` 只能是 `response/timeout/cancelled/connection/body/validation/transport`；可选阶段信息缺失要保留缺失，不推算成未实际测量的分段。HTTP 4xx/5xx 属于 `response`。
 
+`Preview.resolvedVariables` 仍只提供 `name/value/source/isSecret`。`source` 的六层 token 映射为中文；完整被覆盖层链、引用位置推断和持久秘密明文均不新增。前端保存请求/环境及本地变更代次，用于编辑后失效和异步结果校验，不修改 `Preview` 的跨 IPC 结构。当前配置来源与历史执行来源必须分开标识。
+
 ## 6. 明确未实现的能力
 
-基线没有 OAuth2 授权/刷新、HTTP/2、代理配置/系统代理、自动重试、自动跟随重定向、WebSocket/gRPC、前后置脚本、批量/串联/压测、通用 Schema 自动补全/校验、JSON minimap、独立 Blueprint/Pulse 专业模式。JSON 正文搜索不支持正则/全词/Headers 全范围搜索；响应比较仍依赖手动基准或时间线两条记录，不是每次自动 diff；历史/JSON 工具仍是弹窗，不是已完成的可停靠侧栏。
+4.0.0 首期不包含完整变量覆盖链、书页阅读模式、矩阵独立详情或独立回溯页。仍没有 OAuth2 授权/刷新、HTTP/2、代理配置/系统代理、自动重试、自动跟随重定向、WebSocket/gRPC、前后置脚本、批量/串联/压测、通用 Schema 自动补全/校验、JSON minimap、独立 Blueprint/Pulse 专业模式。JSON 正文搜索不支持正则/全词/Headers 全范围搜索；响应比较仍依赖手动基准或时间线两条记录，不是每次自动 diff；历史/JSON 工具仍是弹窗，不能把生效来源停靠区误称为历史/JSON 停靠能力。
 
 不把 `docs/ui-vision/` 提案、旧版本说明或 Orbit/Blueprint/Pulse 名称推断成这些功能已实现。Windows 不得自行新增上述能力，也不得以“不支持某技术”为由删减 F01–F22。

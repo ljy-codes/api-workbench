@@ -5,6 +5,7 @@ import type { Preferences } from '../lib/preferences';
 import { Dialog } from './Dialog';
 import { ExchangePanel } from './ExchangePanel';
 import { DataCleanup } from './DataCleanup';
+import { APP_VERSION } from '../lib/app-info';
 
 type Section = 'appearance' | 'layout' | 'exchange' | 'data';
 export default function SettingsPanel({ model, preferences, updatePreferences, onClose }: {
@@ -21,7 +22,7 @@ export default function SettingsPanel({ model, preferences, updatePreferences, o
     <div className="settings-layout">
       <nav className="settings-nav" aria-label="设置分类">{sections.map(({ id, name, Icon }) =>
         <button key={id} aria-current={section === id ? 'page' : undefined} onClick={() => setSection(id)}><Icon size={16} />{name}</button>,
-      )}<span className="settings-local">LOCAL FIRST<br />所有设置仅保存在本机</span></nav>
+      )}<span className="settings-local"><strong>EnvDock {APP_VERSION}</strong><br />所有设置仅保存在本机</span></nav>
       <div className="settings-content">
         {section === 'appearance' && <section aria-label="外观设置">
           <div className="eyebrow">APPEARANCE</div><h3>适合你的工作光线</h3><p className="hint">立即生效，下次启动沿用。石墨黑降低外壳亮度，同时保留请求体与响应体的细微层次。</p>

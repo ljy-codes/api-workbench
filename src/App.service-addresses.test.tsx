@@ -69,10 +69,10 @@ it('重复配置合并后保存失败，保留统一后的草稿和原有环境�
   vi.mocked(api.save).mockRejectedValue(new Error('磁盘只读'));
   await environmentVariables();
   fireEvent.click(screen.getByRole('button', { name: '保存全部修改' }));
-  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('磁盘只读'));
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('磁盘只读'));
   expect(screen.queryByDisplayValue('apiRoot')).toBeNull();
   expect(screen.getByDisplayValue('tenantId')).toBeVisible();
-  expect(screen.getByText('未保存修改')).toBeVisible();
+  expect(screen.getByText('保存失败')).toBeVisible();
 });
 
 it('环境变量编辑为重复地址后，在焦点离开整行时合并', async () => {
@@ -82,7 +82,7 @@ it('环境变量编辑为重复地址后，在焦点离开整行时合并', asyn
   expect(screen.getByDisplayValue('tenantId')).toBeVisible();
   fireEvent.blur(value, { relatedTarget: screen.getByRole('button', { name: '配置服务地址' }) });
   expect(screen.queryByDisplayValue('tenantId')).toBeNull();
-  expect(screen.getByRole('status')).toHaveTextContent('无引用的重复地址已合并');
+  expect(screen.getByText('无引用的重复地址已合并，请在环境矩阵统一维护服务地址。').closest('[role=status]')).toBeTruthy();
 });
 
 it('行内移动焦点不合并，勾选秘密值后离开也保留', async () => {
