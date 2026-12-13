@@ -43,16 +43,16 @@ function fixture(t, legacy = false) {
   write('src-tauri/tauri.conf.json', JSON.stringify({ version: '2.0.2', identifier: 'local.apiworkbench.desktop', app: { windows: [{ width: 1440, height: 940 }], security: { csp: "default-src 'self'" } }, bundle: { targets: ['nsis'] } }));
   write('src-tauri/src/lib.rs', native());
   git('add', '.'); git('commit', '-m', 'baseline');
-  git('branch', 'windows'); git('branch', 'macos');
+  git('branch', 'windows'); git('branch', 'macos-旗舰版');
   if (legacy) {
-    git('switch', 'macos');
+    git('switch', 'macos-旗舰版');
     mkdirSync(path.join(repo, '开发空间'));
     for (const name of ['assets', 'scripts', '.nvmrc', 'package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.ts', 'index.html', 'src', 'src-tauri', 'public']) git('mv', name, `开发空间/${name}`);
     git('commit', '-m', 'legacy directory');
     git('switch', 'main');
   }
   const commit = (branch, name, content) => {
-    git('switch', branch); write(name, content, legacy && branch === 'macos' ? '开发空间' : '');
+    git('switch', branch); write(name, content, legacy && branch === 'macos-旗舰版' ? '开发空间' : '');
     git('add', '.'); git('commit', '-m', 'change'); git('switch', 'main');
   };
   return { repo, commit };
@@ -62,8 +62,14 @@ test('matches shared and brand contents across root and legacy directory layouts
   const { repo } = fixture(t, true);
   const report = inspectParity({ repo });
   assert.equal(report.ok, true);
+  assert.deepEqual(report.targets.map(target => target.ref), ['windows', 'macos-旗舰版']);
   assert.equal(report.targets[1].root, '开发空间/');
   assert.match(report.base.brandSha256['public/envdock.svg'], /^[a-f0-9]{64}$/);
+  // Historical baselines can still select an old branch name explicitly.
+  execFileSync('git', ['-C', repo, 'branch', 'macos', 'macos-旗舰版'], { stdio: 'pipe' });
+  const historical = inspectParity({ repo, targetRefs: ['windows', 'macos'] });
+  assert.equal(historical.ok, true);
+  assert.equal(historical.targets[1].root, '开发空间/');
 });
 
 test('permits only app version and bundle differences while rejecting resolved dependency and renderer drift', t => {
@@ -105,7 +111,7 @@ test('detects changed business content even when the file still exists', t => {
 
 test('detects different generated icon bytes', t => {
   const { repo, commit } = fixture(t);
-  commit('macos', 'src-tauri/icons/icon.icns', Buffer.from([0, 12, 255]));
+  commit('macos-旗舰版', 'src-tauri/icons/icon.icns', Buffer.from([0, 12, 255]));
   const report = inspectParity({ repo });
   assert.equal(report.ok, false);
   assert.deepEqual(report.targets[1].brandDifferences, [{ path: 'src-tauri/icons/icon.icns', reason: 'content' }]);
@@ -113,11 +119,11 @@ test('detects different generated icon bytes', t => {
 
 test('allows documented system adapters but requires the same IPC commands', t => {
   const { repo, commit } = fixture(t);
-  commit('macos', 'src-tauri/src/engine/upload.rs', 'macOS system aliases and file validation');
+  commit('macos-旗舰版', 'src-tauri/src/engine/upload.rs', 'macOS system aliases and file validation');
   let report = inspectParity({ repo });
   assert.equal(report.ok, true);
   assert.equal(report.targets[1].platformDifferences.length, 1);
-  commit('macos', 'src-tauri/src/lib.rs', 'fn run() { tauri::generate_handler![load_workspace] }');
+  commit('macos-旗舰版', 'src-tauri/src/lib.rs', 'fn run() { tauri::generate_handler![load_workspace] }');
   report = inspectParity({ repo });
   assert.equal(report.ok, false);
   assert.equal(report.targets[1].ipcEqual, false);
@@ -125,7 +131,7 @@ test('allows documented system adapters but requires the same IPC commands', t =
 
 test('rejects incomplete repositories rather than passing an empty comparison', t => {
   const { repo, commit } = fixture(t);
-  commit('macos', 'src-tauri/src/lib.rs', '// no command registration');
+  commit('macos-旗舰版', 'src-tauri/src/lib.rs', '// no command registration');
   const report = inspectParity({ repo });
   assert.equal(report.ok, false);
   assert.ok(report.targets[1].missing.includes('src-tauri/src/lib.rs: tauri::generate_handler!'));
@@ -152,7 +158,7 @@ test('checks build inputs and dependency drift while allowing version and platfo
     assert.deepEqual(report.targets[0].dependencyDifferences, [section]);
   }
   for (const name of ['tsconfig.json', 'vite.config.ts', 'index.html']) {
-    commit('macos', name, 'different build input');
+    commit('macos-旗舰版', name, 'different build input');
     assert.ok(inspectParity({ repo }).targets[1].sharedDifferences.some(item => item.path === name));
   }
 });
@@ -160,10 +166,10 @@ test('checks build inputs and dependency drift while allowing version and platfo
 
 test('rejects a changed command body with unchanged IPC names and permits startup adapters', t => {
   const { repo, commit } = fixture(t);
-  commit('macos', 'src-tauri/src/lib.rs', native('1', 'macos_paths()'));
+  commit('macos-旗舰版', 'src-tauri/src/lib.rs', native('1', 'macos_paths()'));
   let report = inspectParity({ repo });
   assert.equal(report.ok, true);
-  commit('macos', 'src-tauri/src/lib.rs', native('2', 'macos_paths()'));
+  commit('macos-旗舰版', 'src-tauri/src/lib.rs', native('2', 'macos_paths()'));
   report = inspectParity({ repo });
   assert.equal(report.ok, false);
   assert.equal(report.targets[1].ipcEqual, true);

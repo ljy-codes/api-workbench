@@ -64,6 +64,9 @@ describe('0.2 前端联接', () => {
     render(<App />);
     fireEvent.click(await screen.findByRole('tab', { name: '鉴权' }));
     expect((screen.getByLabelText('Token 变量引用') as HTMLInputElement).value).toBe('{{first}}');
+    const sidebar = within(screen.getByRole('complementary'));
+    fireEvent.click(sidebar.getByRole('button', { name: /用户服务/ }));
+    fireEvent.click(sidebar.getByRole('button', { name: '用户管理' }));
     fireEvent.click(within(screen.getByRole('complementary')).getByRole('button', { name: /创建用户/ }));
     // Switching identity remounts the editor so unfinished inputs cannot cross requests.
     fireEvent.click(await screen.findByRole('tab', { name: '鉴权' }));
@@ -109,6 +112,9 @@ describe('0.2 前端联接', () => {
     await waitFor(() => expect(screen.queryByLabelText('参数值1')).toBeNull());
     expect(api.save).toHaveBeenCalledTimes(1);
     expect(vi.mocked(api.save).mock.calls[0][0].requests[0].environmentConfigs?.['demo-dev'].query[0].value).toBe('99');
+    const sidebar = within(screen.getByRole('complementary'));
+    fireEvent.click(sidebar.getByRole('button', { name: /用户服务/ }));
+    fireEvent.click(sidebar.getByRole('button', { name: '用户管理' }));
     fireEvent.click(within(screen.getByRole('complementary')).getByRole('button', { name: /获取用户列表/ }));
     expect((await screen.findByLabelText('参数值1') as HTMLInputElement).value).toBe('99');
   });
@@ -138,9 +144,12 @@ describe('0.2 前端联接', () => {
     await waitFor(() => expect(api.preview).toHaveBeenCalledTimes(1));
     await act(async () => {});
     fireEvent.click(screen.getByRole('tab', { name: '变量' }));
-    expect(screen.getByText('environment')).toBeTruthy();
-    expect(screen.getByText('request')).toBeTruthy();
-    expect(screen.getByText('••••••')).toBeTruthy();
+    const sources = screen.getByRole('region', { name: '变量来源' });
+    expect(within(sources).getByText('环境', { exact: true })).toBeTruthy();
+    expect(within(sources).getByText('接口', { exact: true })).toBeTruthy();
+    expect(within(sources).queryByText('environment', { exact: true })).toBeNull();
+    expect(within(sources).queryByText('request', { exact: true })).toBeNull();
+    expect(within(sources).getByText('••••••')).toBeTruthy();
     expect(screen.queryByText('must-not-render')).toBeNull();
   });
   it('文件选择期间锁定编辑，取消不覆盖路径；切回 URL 编码禁用文件项', async () => {

@@ -12,7 +12,8 @@ describe('中文工作台浏览器预览', () => {
   it('明确仅内存预览且没有伪造响应', () => {
     render(<App />);
     expect(screen.getByRole('button', { name: '返回主页' })).toBeTruthy();
-    expect(screen.queryByText('EnvDock')).toBeNull();
+    expect(screen.getByText('EnvDock').closest('header.topbar')).toBeTruthy();
+    expect(screen.getByText('EnvDock 4.0.0').closest('footer')).toBeTruthy();
     expect(screen.getByText('仅内存预览，桌面版才可保存和发送')).toBeTruthy();
     expect(screen.getByRole('button', { name: '载入内存示例' })).toBeTruthy();
     expect(screen.queryByText('200 OK')).toBeNull();
@@ -21,6 +22,9 @@ describe('中文工作台浏览器预览', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: '载入内存示例' }));
     fireEvent.change(screen.getByLabelText('参数值1'), { target: { value: '2' } });
+    const sidebar = within(screen.getByRole('complementary'));
+    fireEvent.click(sidebar.getByRole('button', { name: /用户服务/ }));
+    fireEvent.click(sidebar.getByRole('button', { name: '用户管理' }));
     fireEvent.click(within(screen.getByRole('complementary')).getByRole('button', { name: /创建用户/ }));
     expect(screen.queryByRole('dialog', { name: '有尚未保存的修改' })).toBeNull();
     expect(await screen.findByDisplayValue('/users')).toBeTruthy();

@@ -25,6 +25,7 @@ src-tauri/installer/plugins/
 # Local-only verification and maintenance records may contain business data.
 /docs/test.md
 /docs/cleanup-2026-10-08.md
+/docs/ui-vision/2026-12-05-EnvDock-UI实现测试报告.md
 
 # Local delivery and macOS metadata
 交付产品/

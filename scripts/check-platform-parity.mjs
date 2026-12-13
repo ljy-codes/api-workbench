@@ -135,7 +135,7 @@ function publicRevision(value) {
   return { ref: value.ref, commit: value.commit, root: value.root || '.', missing: value.missing, brandSha256: value.brand, ipcCommands: value.commands, commandSourceSha256: value.commandSourceSha256, packageDependencies: value.packageDependencies };
 }
 
-export function inspectParity({ repo = process.cwd(), baseRef = 'main', targetRefs = ['windows', 'macos'] } = {}) {
+export function inspectParity({ repo = process.cwd(), baseRef = 'main', targetRefs = ['windows', 'macos-旗舰版'] } = {}) {
   if (!targetRefs.length) throw new Error('At least one target Git ref is required.');
   const base = readRevision(repo, baseRef);
   const targets = targetRefs.map(ref => {
@@ -169,7 +169,7 @@ export function inspectParity({ repo = process.cwd(), baseRef = 'main', targetRe
 }
 
 function parseArgs(args) {
-  const result = { repo: process.cwd(), baseRef: 'main', targetRefs: ['windows', 'macos'], json: false };
+  const result = { repo: process.cwd(), baseRef: 'main', targetRefs: ['windows', 'macos-旗舰版'], json: false };
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
     if (arg === '--json') result.json = true;
@@ -188,7 +188,7 @@ function main() {
   try {
     const options = parseArgs(process.argv.slice(2));
     if (!options) {
-      console.log('Usage: node scripts/check-platform-parity.mjs [--base main] [--targets windows,macos] [--repo PATH] [--json]');
+      console.log('Usage: node scripts/check-platform-parity.mjs [--base main] [--targets windows,macos-旗舰版] [--repo PATH] [--json]');
       return;
     }
     const report = inspectParity(options);

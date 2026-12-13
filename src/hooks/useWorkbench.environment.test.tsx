@@ -306,6 +306,7 @@ describe('环境隔离和静默自动保存', () => {
     await act(async () => result.current.execute());
     expect(result.current.execution?.response?.body).toBe('visible');
     expect(result.current.notice).toContain('写盘失败');
+    expect(result.current.saveError).toBe('');
   });
   it('全局清理可选清正文，保留接口和参数并压缩；运行期间拒绝清理', async () => {
     const { result } = await setup();

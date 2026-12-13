@@ -25,6 +25,7 @@ it.each([
 ] as const)('右键 %s → %s，预填归属且留在工作台保留草稿', (node, action, title, serviceId, folderId, name) => {
   const sidebar = load();
   fireEvent.change(screen.getByLabelText('参数值1'), { target: { value: '草稿保留' } });
+  if (node === '用户管理') fireEvent.click(sidebar.getByRole('button', { name: /用户服务/ }));
   fireEvent.contextMenu(sidebar.getByRole('button', { name: node === '订单服务' ? /订单服务/ : node }));
   fireEvent.click(screen.getByRole('menuitem', { name: action }));
   const dialog = within(screen.getByRole('dialog', { name: title }));
@@ -40,6 +41,7 @@ it.each([
 
 it('快捷添加沿用同位置重名校验，取消不新增', () => {
   const sidebar = load();
+  fireEvent.click(sidebar.getByRole('button', { name: /用户服务/ }));
   fireEvent.contextMenu(sidebar.getByRole('button', { name: '用户管理' }));
   fireEvent.click(screen.getByRole('menuitem', { name: '添加接口' }));
   fireEvent.change(screen.getByLabelText('名称'), { target: { value: '获取用户列表' } });
@@ -52,6 +54,9 @@ it('快捷添加沿用同位置重名校验，取消不新增', () => {
 it('一键关闭当前项目全部标签，重新打开接口保留编辑内容', async () => {
   const sidebar = load();
   fireEvent.change(screen.getByLabelText('参数值1'), { target: { value: '关闭后保留' } });
+  expect(sidebar.getByRole('button', { name: /用户服务/ })).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.click(sidebar.getByRole('button', { name: /用户服务/ }));
+  fireEvent.click(sidebar.getByRole('button', { name: '用户管理' }));
   fireEvent.click(sidebar.getByRole('button', { name: /创建用户/ }));
   expect(within(screen.getByRole('tablist', { name: '接口标签' })).getAllByRole('tab')).toHaveLength(2);
   fireEvent.click(screen.getByRole('button', { name: '关闭全部标签' }));

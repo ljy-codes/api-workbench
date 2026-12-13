@@ -1,0 +1,355 @@
+/* Dock: configuration stays compact; the response body owns the remaining space. */
+:root .request-editor.dock-request-editor {
+  padding: 12px 16px 0;
+  background: var(--panel);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+:root .dock-request-editor .url-bar {
+  height: 40px;
+  border-color: var(--control-border);
+  border-radius: 6px;
+  background: var(--control-bg);
+  gap: 6px;
+}
+:root .dock-request-editor .url-bar select {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 0 0 82px;
+  width: 82px;
+  border-right-color: var(--border);
+  color: var(--accent);
+  background: transparent;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 11px) 16px, calc(100% - 7px) 16px;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+  padding-right: 20px;
+}
+:root .dock-request-editor .url-bar select.method-GET { color: var(--method-get); }
+:root .dock-request-editor .url-bar select.method-POST { color: var(--method-post); }
+:root .dock-request-editor .url-bar :is(select.method-PUT, select.method-PATCH) { color: var(--method-write); }
+:root .dock-request-editor .url-bar select.method-DELETE { color: var(--danger); }
+:root .dock-request-editor .url-bar input {
+  min-width: 100px;
+  padding-inline: 8px;
+  color: var(--text);
+  background: transparent;
+}
+:root .dock-request-editor .url-bar .send-button,
+:root .dock-request-editor .url-bar .cancel-button {
+  width: 64px;
+  min-width: 64px;
+  flex: 0 0 64px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+:root .dock-request-editor .url-preview {
+  min-height: 30px;
+  gap: 6px;
+  color: var(--muted);
+}
+:root .dock-request-editor .url-preview .source-toggle {
+  padding: 4px 7px;
+  border-radius: 4px;
+  color: var(--accent);
+}
+:root .dock-request-editor .editor-tabs {
+  gap: 0 12px;
+  min-height: 40px;
+  flex-wrap: wrap;
+  border-bottom-color: var(--border);
+}
+:root .dock-request-editor .request-config-tabs {
+  flex: 1 1 320px;
+  gap: 18px;
+  min-height: 39px;
+  align-items: stretch;
+}
+:root .dock-request-editor .request-config-tabs > button,
+:root .dock-request-editor .body-type-tab > button {
+  padding: 8px 0;
+  min-height: 39px;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 12px;
+}
+:root .dock-request-editor .request-config-tabs > button[aria-selected=true],
+:root .dock-request-editor .body-type-tab[data-active=true] {
+  color: var(--text);
+}
+:root .dock-request-editor .request-config-tabs > button[aria-selected=true]::after,
+:root .dock-request-editor .body-type-tab[data-active=true]::after {
+  height: 2px;
+  background: var(--accent);
+}
+:root .dock-request-editor .editor-tabs small {
+  background: var(--surface-subtle);
+  color: var(--muted);
+  border-radius: 4px;
+  padding: 1px 4px;
+  margin-left: 4px;
+  font-size: 10px;
+}
+:root .dock-request-editor .body-type-tab {
+  gap: 4px;
+  color: var(--muted);
+}
+:root .dock-request-editor .body-type-tab > select {
+  -webkit-appearance: none;
+  appearance: none;
+  max-width: 86px;
+  font-size: 11px;
+  padding-inline: 0;
+  color: var(--muted);
+  background: transparent;
+}
+:root .dock-request-editor .editor-tools {
+  min-height: 36px;
+  margin-left: auto;
+  gap: 4px;
+}
+:root .dock-request-editor .editor-tools > button,
+:root .dock-request-editor .editor-tools summary {
+  color: var(--muted);
+}
+:root .dock-request-editor .editor-tools > button:hover:not(:disabled),
+:root .dock-request-editor .editor-tools summary:hover {
+  color: var(--text);
+  background: var(--surface-subtle);
+}
+:root .dock-request-editor .request-tab-content {
+  flex: 1;
+  min-height: 80px;
+}
+:root .dock-request-editor .editor-content {
+  padding-top: 8px;
+}
+:root .dock-request-editor .editor-content.body-content {
+  margin-top: 8px;
+  padding: 0;
+}
+:root .dock-request-editor .pair-row {
+  grid-template-columns: 24px minmax(70px, 1fr) minmax(90px, 1.4fr) 26px;
+  gap: 8px;
+  min-height: 36px;
+  padding: 5px 4px;
+  border-bottom-color: var(--border);
+}
+:root .dock-request-editor .pair-row.table-heading {
+  min-height: 29px;
+  color: var(--muted);
+  font-size: 11px;
+}
+:root .dock-request-editor .pair-row input:not([type=checkbox]) {
+  width: 100%;
+  min-width: 0;
+  padding: 6px;
+  border-color: transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+}
+:root .dock-request-editor .pair-row input:not([type=checkbox]):hover {
+  background: var(--surface-subtle);
+}
+:root .dock-request-editor .pair-row input:not([type=checkbox]):focus {
+  border-color: var(--control-border);
+  background: var(--control-bg);
+}
+:root .dock-request-editor .pairs > .text-button {
+  color: var(--muted);
+  padding: 8px 4px;
+  font-size: 12px;
+}
+:root .dock-request-editor .request-search {
+  padding-block: 7px;
+}
+:root .dock-request-editor > .warning-line {
+  margin: 0 0 8px;
+  padding: 7px 10px;
+  flex-shrink: 0;
+  border-radius: 4px;
+}
+
+:root .response-panel.dock-response-panel {
+  padding: 0;
+  background: var(--response-code-bg);
+  container-type: inline-size;
+}
+:root .dock-response-panel .response-toolbar {
+  background: var(--panel);
+  border-bottom-color: var(--border);
+}
+:root .dock-response-panel .response-status-bar {
+  min-height: 40px;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 16px;
+  background: var(--surface-subtle);
+}
+:root .dock-response-panel .response-title {
+  gap: 12px;
+  color: var(--text);
+}
+:root .dock-response-panel .response-caption {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+:root .dock-response-panel .response-metrics {
+  gap: 12px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+:root .dock-response-panel .response-metrics :is(.success-badge, .error-badge) {
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+:root .dock-response-panel .response-environment {
+  padding: 3px 7px;
+  flex: 0 1 auto;
+  max-width: 150px;
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--muted);
+}
+:root .dock-response-panel .response-actions-bar {
+  min-height: 39px;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  padding: 0 10px 0 8px;
+  border-top: 0;
+}
+:root .dock-response-panel .response-actions-bar [role=tablist] {
+  min-height: 38px;
+}
+:root .dock-response-panel .response-toolbar button[role=tab] {
+  min-height: 38px;
+  padding: 7px 9px;
+  font-size: 12px;
+  border-bottom-width: 2px;
+}
+:root .dock-response-panel .response-toolbar button[aria-selected=true] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+:root .dock-response-panel .response-actions {
+  min-height: 36px;
+  gap: 3px;
+  margin-left: 0;
+}
+:root .dock-response-panel .response-actions select {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 87px;
+  width: auto;
+  max-width: 120px;
+  color: var(--text-secondary);
+}
+:root .dock-response-panel .response-format-select { display: none; }
+:root .dock-response-panel .response-lenses {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+:root .dock-response-panel .response-lenses > button {
+  padding: 4px 7px;
+  min-height: 27px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 11px;
+}
+:root .dock-response-panel .response-lenses > button[aria-pressed=true] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+:root .dock-response-panel .response-heading-actions {
+  min-height: 36px;
+  gap: 6px;
+}
+
+@container (max-width: 600px) {
+  :root .dock-response-panel .response-lenses { display: none; }
+  :root .dock-response-panel .response-format-select { display: block; }
+  :root .dock-response-panel .execution-details-toggle > span { display: none; }
+}
+:root .dock-response-panel .response-heading .execution-details-toggle {
+  width: auto;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+:root .dock-response-panel .response-awaiting-label {
+  color: var(--muted);
+  font-size: 11px;
+  padding: 7px 8px;
+}
+:root .dock-response-panel .response-code {
+  padding: 10px 8px 8px;
+  box-shadow: none;
+}
+:root .dock-response-panel .response-search {
+  padding: 8px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+:root .dock-response-panel > .warning-line,
+:root .dock-response-panel > .error-box,
+:root .dock-response-panel > .inspection-error,
+:root .dock-response-panel > .execution-context,
+:root .dock-response-panel > .request-diagnostics {
+  margin: 10px 14px;
+}
+:root .dock-response-panel .response-insight {
+  margin: 10px 14px 0;
+  min-height: 30px;
+  padding: 6px 10px;
+  border-left: 2px solid var(--success);
+  font-size: 11px;
+}
+:root .dock-response-panel .response-insight strong {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+:root .dock-response-panel .response-insight-error {
+  border-left-color: var(--danger);
+}
+:root .dock-response-panel .response-empty {
+  justify-content: center;
+  flex: 1;
+  min-height: 130px;
+  padding: 24px 18px;
+  text-align: center;
+}
+:root .dock-response-panel .response-empty .empty-icon {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--muted);
+}
+:root .dock-response-panel .response-empty h3 {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+:root .dock-response-panel .response-empty p {
+  max-width: 360px;
+  line-height: 1.7;
+}
+:root .dock-response-panel .response-headers {
+  padding-inline: 8px;
+}
+
+@media (max-width: 1100px) {
+  :root .request-editor.dock-request-editor { padding-inline: 12px; }
+  :root .dock-request-editor .request-config-tabs { gap: 14px; }
+  :root .dock-response-panel .response-status-bar { padding-inline: 12px; gap: 8px; }
+  :root .dock-response-panel .response-title,
+  :root .dock-response-panel .response-metrics { gap: 7px; }
+  :root .dock-response-panel .response-environment { max-width: 120px; }
+}

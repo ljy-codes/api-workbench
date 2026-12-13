@@ -1,6 +1,10 @@
 # Windows 重建任务包
 
+**2026-12-13 本轮状态**：用户已明确要求 Mac、Windows 都切换到本轮版本。本轮将已验证的完整 4.0.0 共享工程及 UI 整理候选整批归入本地 `main`，两平台同步同一固定主线来源；版本仍为 4.0.0，不推送、不创建正式 Release。下文 2026-12-03/05 的待重建、未派工及 3.x 记录属于历史，不覆盖本轮授权。固定来源、同步范围与仍缺少的原生发布验收见[本轮同步记录](../validation/ui-refresh-source-sync-2026-12-13.md)。
+
 状态日期：2026-12-03。Windows 旧实现按用户要求从分支最新工作树清空，仅保留重建入口、执行约束、LICENSE 与忽略规则。删除用普通提交记录，历史不改写。**本任务只准备重建，不在 Mac 上重写或发布 Windows 程序。**
+
+**2026-12-05 旗舰版变更说明**：4.0.0 泊岸工作台已在 macOS 实现、验证，并按用户后续授权以 `macos-旗舰版` 分支和 `v4.0.0-flagship` 标签提交。此前仅本机阶段已结束；本次仍未产生新的 main 派工提交，未改写 `baseline.json` 或 Windows README 的固定 SHA。下述 3.0.0 / 3.0.1 任务仍以其固定提交内文件为准；Windows 不从旗舰版分支挑取新规格或源码。未来接受 4.x 必须由 main 重新固定包含完整实现与证据的提交后派工。
 
 ## 唯一目标与固定来源
 
@@ -60,7 +64,7 @@ git diff --cached --stat
 | 已恢复共享工程/适配中 | 只能称源码候选；必须标明缺少的原生与视觉验收 |
 | Windows 已完成 | acceptance 所有必需项通过，无“差不多”、跳过或未解决差异 |
 
-当前只核对 Mac：`node scripts/check-platform-parity.mjs --base main --targets macos`。Windows 重建后必须执行 `node scripts/check-platform-parity.mjs --base <派工main-SHA> --targets windows,macos`，不允许删除 Windows 目标、放宽白名单或把待重建状态转成 PASS。
+当前只核对 Mac：`node scripts/check-platform-parity.mjs --base main --targets macos-旗舰版`。Windows 重建后必须执行 `node scripts/check-platform-parity.mjs --base <派工main-SHA> --targets windows,macos-旗舰版`，不允许删除 Windows 目标、放宽白名单或把待重建状态转成 PASS。
 
 ## 每轮交付必须填写
 

@@ -130,10 +130,10 @@ it('保存失败保留排序草稿，重试成功后清除未保存标记', asyn
   fireEvent.click(screen.getByRole('button', { name: '下移服务 用户服务' }));
   fireEvent.click(screen.getByRole('button', { name: '右移环境 开发环境' }));
   fireEvent.click(screen.getByRole('button', { name: '保存全部修改' }));
-  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('磁盘只读'));
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('磁盘只读'));
   expect(serviceOrder()).toEqual(['订单服务', '用户服务']);
   expect(environmentOrder()).toEqual(['生产环境生产', '开发环境']);
-  expect(screen.getByText('未保存修改')).toBeVisible();
+  expect(screen.getByText('保存失败')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: '保存全部修改' }));
   await waitFor(() => expect(screen.getByText('已保存')).toBeVisible());
   expect(vi.mocked(api.save).mock.calls[1][0]).toEqual(vi.mocked(api.save).mock.calls[0][0]);

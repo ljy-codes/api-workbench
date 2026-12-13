@@ -1,6 +1,8 @@
-# EnvDock 3.0.0 共享数据与 IPC 契约
+# EnvDock 4.0.0 共享数据与 IPC 契约
 
 本页替换旧 M1/M2 简版 DTO；禁止从旧文档抄写缺字段的模型。Windows 必须原样复用指定 main 基线的类型与实现，不能自行设计兼容格式。
+
+4.0.0 旗舰版不扩展 Rust DTO、IPC 或 SQLite schema。变量来源查看复用 `Preview.resolvedVariables` 的 `name/value/source/isSecret`，上下文与变更代次属于前端瞬时状态；它不提供逐层覆盖链，也不授权向界面返回持久秘密明文。Windows 旧派工须读取其固定提交内的契约，不从未派工的旗舰版分支挑取文件。
 
 ## 唯一字段来源
 

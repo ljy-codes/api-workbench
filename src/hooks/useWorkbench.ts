@@ -12,6 +12,7 @@ import { executionDiagnostics } from '../lib/request-diagnostics';
 import { addClosedTabs, discardClosedTab, nextClosedTab, removeInvalidClosedTabs, type ClosedTab } from '../lib/closed-tabs';
 
 export type Execution = { id: string; requestId: string; environment: string; requestName: string; running: boolean; response?: ResponseData; error?: string; cancelRequested?: boolean; diagnostics?: RequestDiagnostics };
+export interface PreviewContext { projectId: string; requestId: string; environmentId: string; generation: number }
 export function useWorkbench() {
   const [workspace, setWorkspace] = useState<Workspace>(emptyWorkspace);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -21,10 +22,12 @@ export function useWorkbench() {
   const [loadVersion, setLoadVersion] = useState(0);
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [notice, setNotice] = useState('');
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [executions, setExecutions] = useState<Record<string, Execution>>({});
-  const [preview, setPreview] = useState<Preview | null>(null);
+  const [previewSnapshot, setPreviewSnapshot] = useState<{ value: Preview; context: PreviewContext } | null>(null);
+  const [previewStale, setPreviewStale] = useState(false);
   const [temporary, setTemporary] = useState<Record<string, Pair[]>>({});
   const [history, setHistory] = useState<RequestHistoryEntry[]>(loadPersistedHistory);
   const historyRef = useRef<RequestHistoryEntry[]>(history);
@@ -36,6 +39,25 @@ export function useWorkbench() {
   const dirtyRef = useRef(false);
   const responseEpoch = useRef(0);
   const executionRef = useRef(executions);
+  const selectedIdRef = useRef<string | null>(null);
+  const previewGeneration = useRef(0);
+  const invalidatePreview = useCallback((stale = true) => {
+    previewGeneration.current++;
+    setPreviewSnapshot(null);
+    setPreviewStale(stale);
+  }, []);
+  const selectRequestId = (id: string | null) => {
+    selectedIdRef.current = id;
+    setSelectedId(id);
+  };
+  const previewContextIsCurrent = (context: PreviewContext) => {
+    const current = wsRef.current;
+    const activeProject = current.projects.find(item => item.id === current.activeProjectId);
+    return context.generation === previewGeneration.current
+      && context.projectId === current.activeProjectId
+      && context.requestId === selectedIdRef.current
+      && context.environmentId === activeProject?.activeEnvironmentId;
+  };
   const putHistory = (next: RequestHistoryEntry[]) => {
     historyRef.current = next;
     setHistory(next);
@@ -58,6 +80,7 @@ export function useWorkbench() {
   const acceptWorkspace = (w: Workspace, isDirty: boolean) => {
     wsRef.current = w; dirtyRef.current = isDirty;
     setWorkspace(w); setDirty(isDirty);
+    if (isDirty) invalidatePreview();
   };
   const confirm = useCallback((options: Omit<Confirmation, 'resolve'>) => new Promise<boolean>(resolve => setConfirmation({ ...options, resolve })), []);
   const load = useCallback(async () => {
@@ -71,10 +94,12 @@ export function useWorkbench() {
       const w = unifyServiceAddresses(loaded);
       const first = w.requests.find(r => w.services.some(s => s.id === r.serviceId && s.projectId === w.activeProjectId))?.id ?? null;
       acceptWorkspace(w, w !== loaded); responseEpoch.current++;
+      invalidatePreview(false);
+      setSaveError('');
       if (w !== loaded) setNotice('已将无引用的重复地址统一到环境矩阵；请保存全部修改，原有接口与变量引用保留。');
       putExecutions(() => ({}));
       setLoadVersion(version => version + 1);
-      setSelectedId(first); setOpenTabs(first ? [first] : []); setClosedTabs([]);
+      selectRequestId(first); setOpenTabs(first ? [first] : []); setClosedTabs([]);
     }
     catch (error) { setNotice(errorMessage(error)); }
     finally { lock.current = false; setBusy(false); setLoading(false); }
@@ -89,12 +114,18 @@ export function useWorkbench() {
   const mutate = (change: (w: Workspace) => Workspace) => {
     if (lock.current) return;
     acceptWorkspace(change(wsRef.current), true);
-    setPreview(null);
   };
   const saveSnapshot = async (w: Workspace) => {
-    const saved = await api.save(w);
-    acceptWorkspace(saved, false);
-    return saved;
+    try {
+      const saved = await api.save(w);
+      acceptWorkspace(saved, false);
+      setSaveError('');
+      return saved;
+    } catch (error) {
+      // Toast dismissal must not conceal a failed configuration save.
+      setSaveError(errorMessage(error));
+      throw error;
+    }
   };
   const save = async () => {
     if (lock.current || loading || confirmation) return;
@@ -111,7 +142,7 @@ export function useWorkbench() {
       const next = change ? change(wsRef.current) : wsRef.current;
       if (desktop && (dirtyRef.current || next !== wsRef.current)) await saveSnapshot(next);
       else if (next !== wsRef.current) acceptWorkspace(next, true);
-      action(); setPreview(null);
+      action(); invalidatePreview();
       return true;
     } catch (error) { setNotice(`自动保存失败，已保留草稿并停止切换：${errorMessage(error)}`); return false; }
     finally { lock.current = false; setBusy(false); }
@@ -151,7 +182,7 @@ export function useWorkbench() {
         openTabs: new Set(openTabs),
       }));
     }
-    if (selectedId && !storedRequest) { setSelectedId(null); setPreview(null); }
+    if (selectedId && !storedRequest) { selectRequestId(null); invalidatePreview(); }
   }, [workspace.requests, selectedId, storedRequest, project?.id]);
   const updateRequest = (patch: Partial<RequestDefinition>) => {
     if (lock.current || !selectedId) return;
@@ -161,7 +192,12 @@ export function useWorkbench() {
   const execute = async (previewOnly = false, exportOnly = false) => {
     if (lock.current || loading || confirmation || !request || !environment || (!previewOnly && !exportOnly && running.current.has(executionKey(request.id, environment.id)))) return;
     if (!desktop) { setNotice('仅内存预览，桌面版才可保存和发送'); return; }
+    // Reject handlers retained by an old view rather than previewing another context.
+    const context: PreviewContext = { projectId: project!.id, requestId: request.id, environmentId: environment.id, generation: previewGeneration.current };
+    if (!previewContextIsCurrent(context)) return;
     lock.current = true; setBusy(true);
+    // A failed refresh must not leave the previous successful values on screen.
+    if (!exportOnly) { invalidatePreview(false); context.generation = previewGeneration.current; }
     // Capture identity before any asynchronous confirmation; environment changes cannot retarget it.
     const requestId = request.id;
     const environmentId = environment.id;
@@ -182,7 +218,10 @@ export function useWorkbench() {
         return;
       }
       const prepared = await api.preview(input);
-      setPreview(prepared);
+      if (previewContextIsCurrent(context)) {
+        setPreviewSnapshot({ value: prepared, context });
+        setPreviewStale(false);
+      }
       if (previewOnly) return;
       if (prepared.isProduction) {
         if (!await confirm({ title: '确认发送到生产环境', message: `${capturedRequest.method} ${prepared.url}\n环境：${prepared.environmentName}。此操作可能修改真实数据，取消请求不代表回滚。`, confirmLabel: '确认生产发送', danger: true })) return;
@@ -271,8 +310,7 @@ export function useWorkbench() {
       const remaining = openTabs.filter(tab => !closing.has(tab));
       setOpenTabs(remaining);
       if (selectedId && closing.has(selectedId)) {
-        setSelectedId([...remaining].reverse().find(tab => projectRequestIds.has(tab)) ?? null);
-        setPreview(null);
+        selectRequestId([...remaining].reverse().find(tab => projectRequestIds.has(tab)) ?? null);
       }
     });
   };
@@ -303,8 +341,7 @@ export function useWorkbench() {
         if (!next.includes(candidate.entry.requestId)) next.splice(index, 0, candidate.entry.requestId);
         return next;
       });
-      setSelectedId(candidate.entry.requestId);
-      setPreview(null);
+      selectRequestId(candidate.entry.requestId);
     });
   };
   const runLocalAction = async (action: () => Promise<void>, nativeOnly = false) => {
@@ -322,18 +359,17 @@ export function useWorkbench() {
     restoreHistoryDraft(wsRef.current, entry);
     if (dirtyRef.current && desktop) await saveSnapshot(wsRef.current);
     acceptWorkspace(restoreHistoryDraft(wsRef.current, entry), true);
-    setSelectedId(entry.request.id);
+    selectRequestId(entry.request.id);
     setOpenTabs(tabs => tabs.includes(entry.request.id) ? tabs : [...tabs, entry.request.id]);
     setTemporary(previous => ({ ...previous, [executionKey(entry.request.id, entry.environmentId)]: [] }));
-    setPreview(null);
     setNotice('已恢复为未发送草稿；方法和路径共用，参数属于原环境。鉴权及敏感参数沿用当前值；变量、服务公共配置使用当前值，文件需重新选择。');
   });
   const applyImport = (imported: Workspace, unifyAddresses = true) => {
     const next = unifyAddresses ? unifyServiceAddresses(imported) : imported;
     const newRequest = next.requests.find(r => !wsRef.current.requests.some(old => old.id === r.id) && next.services.some(s => s.id === r.serviceId && s.projectId === next.activeProjectId));
-    acceptWorkspace(next, true); setPreview(null);
-    if (newRequest) { setSelectedId(newRequest.id); setOpenTabs(tabs => [...tabs, newRequest.id]); }
-    else setSelectedId(null);
+    acceptWorkspace(next, true);
+    if (newRequest) { selectRequestId(newRequest.id); setOpenTabs(tabs => [...tabs, newRequest.id]); }
+    else selectRequestId(null);
     setNotice('已导入为未保存草稿；请检查地址、秘密变量和文件项后保存。');
   };
   const importProjectText = (text: string) => runLocalAction(async () => {
@@ -376,7 +412,7 @@ export function useWorkbench() {
     else {
       // Keep existing identities, environment variants, selections and local
       // addresses intact. This is a draft edit, never an IPC save or execution.
-      acceptWorkspace(next, true); setPreview(null);
+      acceptWorkspace(next, true);
       setNotice('已按 OpenAPI 预览补齐所选接口草稿；本地配置与环境覆盖保留，未保存、未发送。');
     }
   });
@@ -410,7 +446,7 @@ export function useWorkbench() {
   const cleanData = (clearBodies: boolean): Promise<boolean> => {
     if (running.current.size) { setNotice('仍有请求进行中，请完成或取消后再清理。'); return Promise.resolve(false); }
     return runLocalAction(async () => {
-      if (clearBodies) await saveSnapshot(cleanRequestBodies(wsRef.current));
+      if (clearBodies) { await saveSnapshot(cleanRequestBodies(wsRef.current)); invalidatePreview(); }
       try { await api.clearResponses(); }
       catch (error) {
         throw new Error(`${clearBodies ? '请求正文和表单已清空并保存；' : ''}响应缓存清理失败：${errorMessage(error)}`);
@@ -418,40 +454,43 @@ export function useWorkbench() {
       responseEpoch.current++;
       putExecutions(() => ({}));
       clearHistory();
-      setPreview(null);
+      invalidatePreview();
       try { await api.compactStorage(); }
       catch (error) { throw new Error(`数据已清理，但空间回收失败，可稍后重试：${errorMessage(error)}`); }
       setNotice(clearBodies ? '已清空所有项目的请求正文、表单内容及响应缓存；接口和其他配置保留。' : '已清空全部响应缓存并回收空间；请求配置保留。');
     }, true);
   };
-  const hasRunning = useMemo(() => Object.values(executions).some(execution => execution.running), [executions]);
+  const runningCount = useMemo(() => Object.values(executions).filter(execution => execution.running).length, [executions]);
+  const hasRunning = runningCount > 0;
+  const previewContext = previewSnapshot && previewContextIsCurrent(previewSnapshot.context) ? previewSnapshot.context : null;
+  const preview = previewContext ? previewSnapshot!.value : null;
   return {
-    workspace, project, environment, request, selectedId, loading, busy, dirty, notice, setNotice,
+    workspace, project, environment, request, selectedId, loading, busy, dirty, saveError, notice, setNotice,
     history, clearHistory, restoreHistory,
     deleteHistory: (id: string) => putHistory(historyRef.current.filter(entry => entry.id !== id)),
-    confirmation, setConfirmation, confirm, mutate, updateRequest, save, execute, cancel, preview, load, clearResponse, cleanData,
+    confirmation, setConfirmation, confirm, mutate, updateRequest, save, execute, cancel, preview, previewContext, previewStale, load, clearResponse, cleanData,
     openTabs, closeTab, closeTabs, closeAllTabs, copyCurl: () => execute(false, true), importProjectText, importCurlText, readProject, writeProject, readTransferFile, importSelected, applyOpenApi, writeSelected, pickFile, backup,
     closedTabs: availableClosedTabs, canRestoreClosedTab: !!project?.id && availableClosedTabs.some(entry => entry.projectId === project.id), restoreClosedTab,
-    hasRunning,
+    hasRunning, runningCount,
     execution: selectedKey ? executions[selectedKey] : undefined,
     temporary: selectedKey ? temporary[selectedKey] ?? [] : [],
-    setTemporary: (pairs: Pair[]) => { if (!lock.current && selectedKey) { setTemporary(prev => ({ ...prev, [selectedKey]: pairs })); setPreview(null); } },
+    setTemporary: (pairs: Pair[]) => { if (!lock.current && selectedKey) { setTemporary(prev => ({ ...prev, [selectedKey]: pairs })); invalidatePreview(); } },
     selectRequest: (id: string) => {
       if (selectedId === id || !projectRequests.some(r => r.id === id)) return;
       return switchContext(() => {
         if (project?.id) setClosedTabs(previous => discardClosedTab(previous, project.id!, id));
-        setSelectedId(id); setOpenTabs(tabs => tabs.includes(id) ? tabs : [...tabs, id]);
+        selectRequestId(id); setOpenTabs(tabs => tabs.includes(id) ? tabs : [...tabs, id]);
       });
     },
     selectProject: (id: string) => {
       if (id === project?.id || !workspace.projects.some(p => p.id === id)) return;
-      return switchContext(() => setSelectedId(null), w => ({ ...w, activeProjectId: id }));
+      return switchContext(() => selectRequestId(null), w => ({ ...w, activeProjectId: id }));
     },
     selectEnvironment: (id: string) => {
       if (id === (environment?.id ?? '') || (id && !workspace.environments.some(e => e.id === id && e.projectId === project?.id))) return;
       return switchContext(() => {}, w => ({ ...w, projects: w.projects.map(p => p.id === project?.id ? { ...p, activeEnvironmentId: id || null } : p) }));
     },
-    loadDemo: () => { if (!desktop) { acceptWorkspace(demoWorkspace(), false); setSelectedId('demo-list'); setOpenTabs(['demo-list']); } },
+    loadDemo: () => { if (!desktop) { acceptWorkspace(demoWorkspace(), false); invalidatePreview(false); selectRequestId('demo-list'); setOpenTabs(['demo-list']); } },
   };
 }
 export type Workbench = ReturnType<typeof useWorkbench>;

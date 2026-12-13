@@ -52,7 +52,7 @@ it('选择两次记录后使用真实 JSON 对比，显示字段变更', async (
   render(<RequestHistoryDialog {...props()} />);
   fireEvent.click(screen.getByRole('checkbox', { name: '选择对比 first' }));
   fireEvent.click(screen.getByRole('checkbox', { name: '选择对比 second' }));
-  fireEvent.click(screen.getByRole('button', { name: /响应对比/ }));
+  fireEvent.click(screen.getByRole('button', { name: '响应对比（2/2）' }));
   expect(await screen.findByText('$.value')).toBeTruthy();
 });
 

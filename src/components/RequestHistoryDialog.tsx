@@ -45,6 +45,7 @@ function InvestigationReport({ entry }: { entry: RequestHistoryEntry }) {
     setReport(undefined); setMessage('');
   };
   return <div className="history-report">
+    <p className="history-restore-hint">切换记录会清空未导出的排查包草稿。</p>
     <p className="history-restore-hint">仅导出本次记录。默认不包含正文与响应 Headers；自动隐藏常见凭据，分享前请核对预览中的业务信息。</p>
     <label>问题现象<textarea aria-label="问题现象" maxLength={4000} disabled={saving} value={options.symptom ?? ''} onChange={event => update({ symptom: event.target.value })} placeholder="例如：开发环境正常，测试环境返回 502" /></label>
     <label>复现步骤<textarea aria-label="复现步骤" maxLength={8000} disabled={saving} value={options.steps ?? ''} onChange={event => update({ steps: event.target.value })} placeholder="补充操作过程与预期结果" /></label>
@@ -120,7 +121,7 @@ export default function RequestHistoryDialog({ entries, projectName, busy, onClo
                   disabled={!entry.response || entry.response.truncated || compared.length >= 2 && !compared.some(item => item.id === entry.id)}
                   onChange={event => setCompareIds(previous => event.target.checked ? [...compared.map(item => item.id), entry.id] : previous.filter(id => id !== entry.id))} />
                 <button className="history-select" aria-label={`查看记录 ${entry.id}`} aria-pressed={selected?.id === entry.id} onClick={() => setSelectedId(entry.id)}>
-                  <span className="history-entry-title"><span className="history-method">{entry.request.method}</span><strong className="ellipsis">{entry.request.name}</strong></span>
+                  <span className="history-entry-title"><span className={`history-method method-${entry.request.method}`}>{entry.request.method}</span><strong className="ellipsis">{entry.request.name}</strong></span>
                   <small>{entry.environmentName} · {entry.response ? entry.response.status : entry.diagnostics?.outcome === 'cancelled' ? '已取消' : '未完成'} · {entry.diagnostics?.totalMs ?? entry.response?.durationMs ?? Math.max(0, entry.finishedAt - entry.startedAt)} ms</small>
                   <small>{new Date(entry.startedAt).toLocaleTimeString()} · {entry.request.path}</small>
                 </button>
