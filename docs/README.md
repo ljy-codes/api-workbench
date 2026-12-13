@@ -1,31 +1,32 @@
 # EnvDock 文档索引
 
-仓库只保留当前有效的契约、平台规则、功能对照和发布说明。旧计划、旧验收记录和旧版本说明已清理，需要追溯时使用 Git 提交历史。
+本轮版本为 macOS/main **4.1.0**、Windows **4.1.1**。共享功能与界面已同步，发布构建进行中；[验证摘要](validation/current-release.md) 记录已验证范围与仍缺少的验收。
 
-## 当前文档
+## 使用与发布
 
-- [Windows 重建任务包（执行入口）](windows-rebuild/README.md)：固定技术栈、完整共享实现、界面/功能逐项规格、重建步骤与验收门禁。
+- [项目首页](../README.md)：下载入口、安装、数据目录、迁移、卸载与快速使用。
+- [当前验证摘要](validation/current-release.md)：固定源码、测试结果、本机安装范围、发布缺项。
+- [分支与版本规定](platform-branch-and-version-policy.md)：`main` / `mac` / `windows`、版本、标签与 Release 规则。
+- [macOS 适配](macOS.md)：构建、钥匙串、数据路径、签名与架构限制。
 
-- [统一 B 图标](brand-identity.md)：唯一 SVG 母版、三端导出和 SHA-256 校验。
-- [macOS 4.0.0 旗舰版说明](releases/v4.0.0-macos.md)：泊岸完整工作台、来源交互与方法配色；对应旗舰版分支和标签。
-- [macOS 4.0.0 验证摘要](validation/v4.0.0-macos.md)：自动测试、原生验证、构建指纹与覆盖边界，不含业务数据或原始截图。
-- [已发布 macOS 3.0.0 说明](releases/v3.0.0-macos.md)：保留既有发布状态，不作为 4.0.0 验收证据。
-- [共享契约](contract.md)：TypeScript / Rust DTO、IPC 和数据边界。
-- [GitHub 分支与版本规定](platform-branch-and-version-policy.md)：三条长期分支、版本号、标签和 Release 规则。
-- [main 开发主线约定](main-development-guide.md)：新功能先在 macOS 实现与验证，Windows 按共享契约执行或重写。
-- [macOS 适配](macOS.md)：构建、数据目录、钥匙串和平台限制。
-- [macOS / Windows 功能对照](macOS-feature-matrix.md)：当前版本功能一致性和平台差异。
-- [Windows 2.0.1 发布说明](releases/v2.0.1.md)：当前 Windows 版本变更和交付信息。
-- [总体方案](总体方案.md)：历史设计基线，不代表当前全部实现。
-- [产品与界面升级建议](ui-vision/2026-11-30-EnvDock产品与界面升级建议.md)：问题抨击、功能优化、系统升级与三套大胆界面构想（附建议图）。
+## 共享实现规范
 
-## 方案与评审材料（非执行规范）
+- [主线开发约定](main-development-guide.md)：分工、同步流程、技术栈及交付要求。
+- [数据与 IPC 契约](contract.md)：完整 DTO、IPC 和迁移来源及安全语义。
+- [功能对照](macOS-feature-matrix.md)：共同能力、实现入口与平台边界。
+- [品牌规范](brand-identity.md)：B「双舱桥」母版、导出资源与指纹。
 
-- [2026-12-05 UI 方案评审与实施范围](ui-vision/2026-12-05-EnvDock-UI方案评审稿.md)：首期已获用户授权实施；泊岸、文字动作、生效来源进入 4.0.0，书页、矩阵独立详情和独立回溯页延后。
+## 平台执行与验收
 
-## 维护规则
+`windows-rebuild/` 保留为固定执行入口；Windows 已恢复完整共享工程，该目录名不表示当前仍为空分支。
 
-- `README.md` 同时作为安装包内的 `使用说明.md`，必须保留安装、数据目录、迁移、使用限制和安全说明。
-- 新版本发布说明放入 `releases/`，每个平台只保留当前版本。
-- 不新增历史计划或阶段验收副本；需要追溯时查看对应 Git 提交。
-- `docs/test.md` 等本机验证记录可能包含业务数据，按 `.gitignore` 保留在本地，不提交 GitHub。
+- [执行入口与基线](windows-rebuild/README.md)
+- [固定技术栈与平台适配白名单](windows-rebuild/platform-plan.md)
+- [界面与交互规格](windows-rebuild/ui-spec.md)
+- [功能与数据规格](windows-rebuild/functional-spec.md)
+- [测试与验收清单](windows-rebuild/acceptance.md)
+- [源码基准记录](windows-rebuild/baseline.json)
+
+## 维护
+
+只维护当前规范与一份当前验证摘要，旧提案、重复候选日志与旧版本说明通过 Git 历史追溯，不复制到归档目录。`README.md` 同时用于安装包使用说明，须保留安装、迁移、数据与能力限制。公开文档不放业务截图、数据库、凭据、用户本机路径或备份。
