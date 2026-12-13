@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
+import { version as packageVersion } from '../package.json';
 import type { Workbench, Execution } from './hooks/useWorkbench';
 import { demoWorkspace } from './lib/workspace';
 import { DEFAULT_PREFERENCES, updatePreferences } from './lib/preferences';
@@ -73,7 +74,7 @@ describe('颜色、快捷键和环境 UI 边界', () => {
   it('泊岸顶栏显示品牌且保留请求响应主区域和项目环境控制', () => {
     render(<App />);
     expect(screen.getByText('EnvDock').closest('header.topbar')).toBeTruthy();
-    expect(screen.getByText('EnvDock 4.0.0').closest('footer')).toBeTruthy();
+    expect(screen.getByText(`EnvDock ${packageVersion}`).closest('footer')).toBeTruthy();
     expect(screen.queryByText('1.7.0')).toBeNull();
     expect(screen.getByRole('combobox', { name: '当前项目' })).toBeTruthy();
     expect(screen.getByRole('combobox', { name: '当前环境' })).toBeTruthy();

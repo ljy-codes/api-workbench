@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import App from './App';
+import { version as packageVersion } from '../package.json';
 
 vi.mock('./components/CodeEditor', () => ({ default: ({ value, onChange }: { value: string; onChange?: (value: string) => void }) => <textarea aria-label="代码编辑器" value={value} onChange={e => onChange?.(e.target.value)} /> }));
 beforeAll(() => {
@@ -13,7 +14,7 @@ describe('中文工作台浏览器预览', () => {
     render(<App />);
     expect(screen.getByRole('button', { name: '返回主页' })).toBeTruthy();
     expect(screen.getByText('EnvDock').closest('header.topbar')).toBeTruthy();
-    expect(screen.getByText('EnvDock 4.0.0').closest('footer')).toBeTruthy();
+    expect(screen.getByText(`EnvDock ${packageVersion}`).closest('footer')).toBeTruthy();
     expect(screen.getByText('仅内存预览，桌面版才可保存和发送')).toBeTruthy();
     expect(screen.getByRole('button', { name: '载入内存示例' })).toBeTruthy();
     expect(screen.queryByText('200 OK')).toBeNull();
