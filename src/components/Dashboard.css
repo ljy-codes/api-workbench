@@ -29,7 +29,7 @@
 .dashboard-heading p { color: var(--muted); line-height: 1.7; font-size: 12px; }
 .dashboard-heading > button { min-height: 36px; flex-shrink: 0; font-size: 12px; }
 .dashboard-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: 0; margin: 0 0 18px; list-style: none; }
-.dashboard-stat { padding: 17px 18px; border: 1px solid var(--border); border-top: 2px solid var(--stat-color); border-radius: 10px; background: linear-gradient(120deg, var(--stat-bg), var(--panel)); box-shadow: var(--card-shadow); min-width: 0; }
+.dashboard-stat { padding: 17px 18px; border: 1px solid var(--border); border-top: 2px solid var(--stat-color); border-radius: var(--radius-lg); background: var(--panel); min-width: 0; }
 .dashboard-stat > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--text-secondary); font-size: 12px; }
 .dashboard-stat > strong { display: block; color: var(--stat-color); font: 600 32px "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; margin: 9px 0 6px; letter-spacing: -1px; }
 .dashboard-stat > small { color: var(--muted); line-height: 1.5; }
@@ -47,7 +47,7 @@
 .dashboard-shortcuts > button:nth-child(4) > svg:first-child { color: var(--tone-amber); }
 .dashboard-shortcuts > button > svg:last-child { margin-left: auto; color: var(--muted); flex-shrink: 0; }
 .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; }
-.dashboard-card { min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--border); background: var(--panel); box-shadow: var(--card-shadow); border-radius: 10px; overflow: hidden; }
+.dashboard-card { min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--border); background: var(--panel); border-radius: var(--radius-lg); overflow: hidden; }
 .dashboard-card > header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 20px 15px; border-bottom: 1px solid var(--border); }
 .dashboard-card > header h2 { font-size: 14px; font-weight: 600; margin-bottom: 5px; }
 .dashboard-card > header p { color: var(--muted); font-size: 11px; line-height: 1.5; }

@@ -9,15 +9,19 @@ type TreeMenu = { projectId: string | null; serviceId: string; parentId: string 
 
 export function Sidebar({ workspace: w, selectedId, onSelect, onManage, onCreate, disabled = false }: { workspace: Workspace; selectedId: string | null; onSelect: (id: string) => void; onManage: () => void; onCreate?: (target: CreateTarget) => void; disabled?: boolean }) {
   const [search, setSearch] = useState('');
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [context, setContext] = useState<TreeMenu | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const toggle = (id: string) => setCollapsed(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const project = w.projects.find(p => p.id === w.activeProjectId);
   const environment = w.environments.find(e => e.projectId === project?.id && e.id === project?.activeEnvironmentId);
   const term = search.trim().toLocaleLowerCase();
+  const toggle = (id: string) => {
+    if (term) return;
+    setExpanded(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  };
+  const isExpanded = (id: string) => !!term || expanded.has(id);
   const services = w.services.filter(s => s.projectId === w.activeProjectId);
   const menu = !disabled && onCreate && context?.projectId === w.activeProjectId
     && services.some(s => s.id === context.serviceId)
@@ -39,6 +43,10 @@ export function Sidebar({ workspace: w, selectedId, onSelect, onManage, onCreate
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [disabled]);
   useEffect(() => { setContext(null); }, [w.activeProjectId, disabled]);
+  useLayoutEffect(() => {
+    setSearch('');
+    setExpanded(new Set());
+  }, [w.activeProjectId]);
   useLayoutEffect(() => {
     if (!menu || !menuRef.current) return;
     const element = menuRef.current;
@@ -87,7 +95,7 @@ export function Sidebar({ workspace: w, selectedId, onSelect, onManage, onCreate
   const collapseAll = () => {
     setSearch('');
     setContext(null);
-    setCollapsed(prev => new Set([...prev, ...services.map(s => s.id), ...w.folders.filter(f => services.some(s => s.id === f.serviceId)).map(f => f.id)]));
+    setExpanded(new Set());
   };
   const create = (kind: CreateTarget['kind']) => {
     if (!menu) return;
@@ -97,7 +105,7 @@ export function Sidebar({ workspace: w, selectedId, onSelect, onManage, onCreate
       ancestors.add(parentId);
       parentId = w.folders.find(f => f.id === parentId && f.serviceId === menu.serviceId)?.parentId ?? null;
     }
-    setCollapsed(prev => new Set([...prev].filter(id => !ancestors.has(id))));
+    setExpanded(prev => new Set([...prev, ...ancestors]));
     setSearch('');
     setContext(null);
     onCreate?.({ kind, serviceId: menu.serviceId, parentId: menu.parentId });
@@ -108,8 +116,8 @@ export function Sidebar({ workspace: w, selectedId, onSelect, onManage, onCreate
   const requests = (serviceId: string, folderId: string | null) => matches.filter(r => r.serviceId === serviceId && r.folderId === folderId).map(requestNode);
   const folders = (serviceId: string, parentId: string | null, seen = new Set<string>()) => w.folders.filter(f => f.serviceId === serviceId && f.parentId === parentId && !seen.has(f.id)).map(f =>
     <div className="folder-group" key={f.id}>
-      <button className="folder-node" title={f.name} onClick={() => toggle(f.id)} aria-expanded={!collapsed.has(f.id)} {...contextHandlers(serviceId, f.id)}><ChevronDown size={12} className={collapsed.has(f.id) ? 'collapsed' : ''} /><FolderClosed size={14} /><span className="ellipsis">{f.name}</span></button>
-      {(!collapsed.has(f.id) || term) && <div className="folder-children">{requests(serviceId, f.id)}{folders(serviceId, f.id, new Set([...seen, f.id]))}</div>}
+      <button className="folder-node" title={f.name} onClick={() => toggle(f.id)} aria-expanded={isExpanded(f.id)} {...contextHandlers(serviceId, f.id)}><ChevronDown size={12} className={isExpanded(f.id) ? '' : 'collapsed'} /><FolderClosed size={14} /><span className="ellipsis">{f.name}</span></button>
+      {isExpanded(f.id) && <div className="folder-children">{requests(serviceId, f.id)}{folders(serviceId, f.id, new Set([...seen, f.id]))}</div>}
     </div>);
   return <aside className="sidebar" data-layout="dock">
     <header className="sidebar-heading">
@@ -118,8 +126,8 @@ export function Sidebar({ workspace: w, selectedId, onSelect, onManage, onCreate
     </header>
     <div className="service-tree">
       {services.filter(s => !term || matches.some(r => r.serviceId === s.id)).map(s => <section key={s.id} className="service-group">
-        <button className="service-node" title={`${s.name}\n${w.bindings.find(b => b.serviceId === s.id && b.environmentId === project?.activeEnvironmentId)?.baseUrl || '当前环境未配置地址'}`} onClick={() => toggle(s.id)} aria-expanded={!collapsed.has(s.id)} {...contextHandlers(s.id, null)}><ChevronDown size={13} className={collapsed.has(s.id) ? 'collapsed' : ''} /><Server size={15} /><span className="ellipsis">{s.name}</span><small>{w.requests.filter(r => r.serviceId === s.id).length}</small></button>
-        {(!collapsed.has(s.id) || term) && (term ? matches.filter(r => r.serviceId === s.id).map(requestNode) : <>{requests(s.id, null)}{folders(s.id, null)}</>)}
+        <button className="service-node" title={`${s.name}\n${w.bindings.find(b => b.serviceId === s.id && b.environmentId === project?.activeEnvironmentId)?.baseUrl || '当前环境未配置地址'}`} onClick={() => toggle(s.id)} aria-expanded={isExpanded(s.id)} {...contextHandlers(s.id, null)}><ChevronDown size={13} className={isExpanded(s.id) ? '' : 'collapsed'} /><Server size={15} /><span className="ellipsis">{s.name}</span><small>{w.requests.filter(r => r.serviceId === s.id).length}</small></button>
+        {isExpanded(s.id) && (term ? matches.filter(r => r.serviceId === s.id).map(requestNode) : <>{requests(s.id, null)}{folders(s.id, null)}</>)}
       </section>)}
       {!services.length && <div className="sidebar-empty"><Server size={24} /><p>从第一个服务开始</p><button className="text-button" disabled={disabled} onClick={onManage}>创建项目与服务 →</button></div>}
       {term && !matches.some(r => services.some(s => s.id === r.serviceId)) && <p className="muted padded">没有匹配的接口</p>}
