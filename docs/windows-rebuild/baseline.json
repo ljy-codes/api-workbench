@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "windows-rebuild-pending",
+  "status": "historical-windows-rebuild-pending",
   "date": "2026-12-03",
   "productVersion": "3.0.0",
   "reservedWindowsVersion": "3.0.1",
@@ -29,5 +29,6 @@
     "Windows is intentionally empty and is not buildable or verified.",
     "Reference fingerprints are from main 3.0.0 before documentation/checker changes; platform app version fields may differ only as specified.",
     "No paired macOS/Windows visual acceptance evidence is claimed by this manifest."
-  ]
+  ],
+  "supersededBy": "../validation/ui-refresh-source-sync-2026-12-13.md"
 }

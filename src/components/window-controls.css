@@ -1,0 +1,54 @@
+/* Keep edge targets full-height while the visible hover surface stays compact. */
+:root .window-controls.window-controls-flat {
+  flex-shrink: 0;
+  border-left-color: var(--chrome-border);
+}
+
+:root .window-controls.window-controls-flat .window-control {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 52px;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--chrome-text);
+  box-shadow: none;
+}
+
+:root .window-controls.window-controls-flat .window-control::before {
+  content: '';
+  position: absolute;
+  inset: 10px 0;
+  pointer-events: none;
+}
+
+:root .window-controls.window-controls-flat .window-control:hover:not(:disabled) {
+  background: transparent;
+  color: var(--chrome-active-text);
+}
+
+:root .window-controls.window-controls-flat .window-control:hover:not(:disabled)::before {
+  background: var(--chrome-active);
+}
+
+:root .window-controls.window-controls-flat .window-control-close:hover:not(:disabled) {
+  color: #fff;
+}
+
+:root .window-controls.window-controls-flat .window-control-close:hover:not(:disabled)::before {
+  background: var(--danger-solid);
+}
+
+:root .window-controls.window-controls-flat .window-control:focus-visible {
+  outline-offset: -3px;
+}
+
+:root .window-controls.window-controls-flat .window-control > svg {
+  position: relative;
+  width: 16px;
+  height: 16px;
+}

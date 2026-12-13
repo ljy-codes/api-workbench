@@ -88,7 +88,7 @@ describe('颜色、快捷键和环境 UI 边界', () => {
     const controls = topbar?.querySelector('.window-controls');
     expect(controls).toBeTruthy();
     expect(within(controls as HTMLElement).getByRole('button', { name: '最小化窗口' })).toBeTruthy();
-    expect(within(controls as HTMLElement).getByRole('button', { name: '最大化或还原窗口' })).toBeTruthy();
+    expect(within(controls as HTMLElement).getByRole('button', { name: '最大化窗口' })).toBeTruthy();
     expect(within(controls as HTMLElement).getByRole('button', { name: '关闭窗口' })).toBeTruthy();
     expect(actions && controls && (actions.compareDocumentPosition(controls) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
   });

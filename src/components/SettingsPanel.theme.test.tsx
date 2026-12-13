@@ -154,9 +154,9 @@ describe('石墨黑调色板', () => {
 
     document.documentElement.dataset.theme = 'graphite';
     expect(getComputedStyle(document.documentElement).colorScheme).toBe('dark');
-    expect(token('--bg')).toBe('#171717');
-    expect(token('--request-code-bg')).toBe('#141923');
-    expect(token('--response-code-bg')).toBe('#2b2a28');
+    expect(token('--bg')).toBe('#202124');
+    expect(token('--request-code-bg')).toBe('#252629');
+    expect(token('--response-code-bg')).toBe('#292a2d');
     expect(token('--request-code-bg')).not.toBe(token('--response-code-bg'));
     expect(token('--separator')).not.toBe(token('--border'));
     expect(token('--separator-hover')).not.toBe(token('--accent'));
