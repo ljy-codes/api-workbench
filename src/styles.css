@@ -334,7 +334,8 @@ kbd { font: 10px "Segoe UI", sans-serif; border: 1px solid #3b3d4d; border-radiu
 .resolved-variables .badge { margin-left: auto; }
 .dialog { background: var(--panel); color: var(--text); border: 1px solid var(--control-border); border-radius: var(--radius-lg); padding: 0; width: min(480px, 90vw); box-shadow: var(--dialog-shadow); }
 .dialog.wide { width: min(780px, 90vw); }
-.dialog::backdrop { background: var(--dialog-backdrop); }
+.dialog::backdrop { background: var(--dialog-backdrop, #00000080); backdrop-filter: none; }
+:root[data-theme=light] .dialog::backdrop { background: var(--dialog-backdrop, #00000066); }
 .dialog-header { padding: 20px 22px; border-bottom: 1px solid #36333f; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .dialog-header h2 { font-size: 16px; overflow-wrap: anywhere; }
 .confirm-message { white-space: pre-line; overflow-wrap: anywhere; padding: 24px; color: #b9b7cc; line-height: 1.9; font-size: 13px; }

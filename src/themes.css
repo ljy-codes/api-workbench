@@ -533,7 +533,9 @@
   border-color: var(--control-border);
   box-shadow: var(--dialog-shadow);
 }
-:root .dialog::backdrop { background: var(--dialog-backdrop); backdrop-filter: none; }
+/* Older WebKit does not inherit custom properties into ::backdrop. */
+:root .dialog::backdrop { background: var(--dialog-backdrop, #00000080); backdrop-filter: none; }
+:root[data-theme=light] .dialog::backdrop { background: var(--dialog-backdrop, #00000066); }
 :root :is(.dialog-header, .dialog-footer) { border-color: var(--border); }
 :root .confirm-message { color: var(--text-secondary); }
 :root .statusbar { color: var(--muted); }
