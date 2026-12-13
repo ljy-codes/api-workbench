@@ -9,7 +9,7 @@
 | macOS Intel x64 | **4.1.0** | [macOS 旗舰版 Release](https://github.com/ljy-codes/api-workbench/releases/tag/v4.1.0-mac-旗舰版) |
 | Windows x64 | **4.1.1** | [Windows 旗舰版 Release](https://github.com/ljy-codes/api-workbench/releases/tag/v4.1.1-windows-旗舰版) |
 
-本轮发布准备中，安装包、固定源码与最终验证结果待构建完成后更新。两端复用同一套功能、界面和 B「双舱桥」图标；修订号按 macOS 偶数、Windows 奇数区分平台。完整验收仍有缺项，发布状态与范围见 [验证摘要](docs/validation/current-release.md)，以 Release 中的预发布标识、文件名及 SHA-256 为准。
+本轮提供两端新版本预发布安装包，已重新构建并完成本机升级、启动和原数据读回核对。两端复用同一套功能、界面和 B「双舱桥」图标；修订号按 macOS 偶数、Windows 奇数区分平台。完整验收仍有缺项，发布状态与范围见 [验证摘要](docs/validation/current-release.md)，以 Release 中的预发布标识、文件名及 SHA-256 为准。
 
 本轮在泊岸工作台上统一三主题、窗口按钮和弹层样式，服务与所有层级目录默认折叠。搜索会临时显示匹配项，清空后恢复手工展开状态；切换项目重新折叠。没有更改数据库格式、密钥设施或请求引擎。
 
