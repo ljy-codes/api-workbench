@@ -1,10 +1,6 @@
-# Windows 重建：测试与验收规范
+# Windows 平台：测试与验收规范
 
-**2026-12-13 本轮状态**：用户已明确要求 Mac、Windows 都切换到本轮版本。本轮将已验证的完整 4.0.0 共享工程及 UI 整理候选整批归入本地 `main`，两平台同步同一固定主线来源；版本仍为 4.0.0，不推送、不创建正式 Release。下文 2026-12-03/05 的待重建、未派工及 3.x 记录属于历史，不覆盖本轮授权。固定来源、同步范围与仍缺少的原生发布验收见[本轮同步记录](../validation/ui-refresh-source-sync-2026-12-13.md)。
-
-本文件是 `windows` 执行清单，覆盖 [F01–F22 功能规范](functional-spec.md) 和 [界面规范](ui-spec.md)。`windows` 分支清空时状态是 **等待重建，未实现、未验收**，不能因暂时没有源码而跳过测试后判定通过。取定的 `main` 提交、Mac 基准提交和 Windows 实现提交必须记完整 SHA。
-
-2026-12-05 macOS 4.0.0 旗舰版已增加来源、状态与完整布局验收条目，并获用户授权提交旗舰版分支和标签；尚未合入 main。以下新增用例只随未来完整 4.x 基线一起派工，旧 Windows 3.0.x 固定任务读取其提交内清单，不拼接未派工的旗舰版文档。Mac 验证使用合成数据与状态断言，不能据此宣称 Windows 原生通过。
+本文件覆盖 [F01–F22 功能规范](functional-spec.md) 和 [UI-01–UI-18 界面规范](ui-spec.md)。Windows 已恢复完整共享工程，本轮版本为 main/mac **4.1.0**、Windows **4.1.1**。已完成结果与缺项见 [当前验证摘要](../validation/current-release.md)；下列必需用例不因本机安装成功而省略。main、Mac 基准与 Windows 实现均须记录完整 SHA，缺少环境或证据时如实标记 BLOCKED。
 
 ## 1. 固定环境与测试数据
 
@@ -22,7 +18,7 @@ Windows 技术实现范围按主线固定，未获 `main` 契约变更不得自�
 
 ## 2. 自动检查：全部执行、保留原始输出
 
-Windows 的干净 checkout 在重建完成并提交后运行；`$Baseline` 必须设置为 Windows README 中派工 main 的完整 SHA，先确认本地 macos/windows 引用已拉取：
+在完成同步并提交的 Windows 干净 checkout 运行；`$Baseline` 设置为基准记录内的完整 main SHA，先确认本地 mac/windows 引用已拉取：
 
 ```powershell
 npm.cmd ci
@@ -32,7 +28,7 @@ npm.cmd run test:packaging
 npm.cmd run build
 cargo.exe test --locked --manifest-path src-tauri/Cargo.toml
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File scripts/test.ps1
-node scripts/check-platform-parity.mjs --base $Baseline --targets macos,windows
+node scripts/check-platform-parity.mjs --base $Baseline --targets mac,windows
 node --test scripts/check-platform-parity.test.mjs
 ```
 
@@ -42,9 +38,9 @@ node --test scripts/check-platform-parity.test.mjs
 
 - 每条退出码为 0；任何失败/被跳过的 required case 都阻断交付。不改测试预期、不删除测试、不把超时无限调大来过关。
 - 必须包含完整 `src` 测试、Rust store/engine/command/workflow 测试、平台打包/迁移/卸载/运行时依赖测试，不能仅运行一个 smoke case。
-- 当前 Mac 3.0.0 历史记录是前端 77 files/1105 tests、Rust 156 unit+2 workflow、16 packaging、7 parity tests；它是参考值，**不是 Windows 的通过证据**。平台条件编译会影响计数，漏项必须逐项解释。
+- 当前已验证的共享实现计数见验证摘要。Mac 测试不能作为 Windows 通过证据；平台条件编译会影响计数，漏项必须逐项解释，未变源码上的前轮结果也不能代替新安装包核验。
 - Mac 的 ignored 真实 Keychain case 不等于 Win DPAPI 已验收；Windows DPAPI round-trip、同用户重开、错用户/坏密文拒绝都要执行。
-- `windows` 清空后，包含 Windows 的一致性检查必须因缺少源码而失败；这是未实现的证据，不得跳过后写成 PASS。此时仅 `main` 对 `macos` 的独立检查可以通过。恢复源码后共享/品牌/IPC/锁文件/窗口安全配置差异必须为 0；平台差异只允许主线明确列出的文件/区段。
+- `windows` 清空后，包含 Windows 的一致性检查必须因缺少源码而失败；这是未实现的证据，不得跳过后写成 PASS。此时仅 `main` 对 `mac` 的独立检查可以通过。恢复源码后共享/品牌/IPC/锁文件/窗口安全配置差异必须为 0；平台差异只允许主线明确列出的文件/区段。
 
 ## 3. 功能验收用例
 
@@ -114,7 +110,7 @@ Windows实现完整SHA、版本：
 实现文件与允许的系统差异（无则写无）：
 F01–F22映射：功能编号 -> 源文件 -> A用例 -> 自动测试/手工证据
 自动检查：命令、起止时间、退出码、计数、原始日志位置
-Windows A01–A40（4.x 基线）：逐项PASS/FAIL/BLOCKED及截图/日志
+Windows A01–A40：逐项PASS/FAIL/BLOCKED及截图/日志
 界面截图：样例/窗口尺寸/缩放/DPI/主题/状态
 安全：DPAPI/路径/秘密回显/导出人工检查/历史明文限制
 性能：测量方法、进程范围、冷启动/空闲/压力峰值与回落
@@ -123,6 +119,6 @@ Windows A01–A40（4.x 基线）：逐项PASS/FAIL/BLOCKED及截图/日志
 未完成项：逐项列出，不得改成无
 ```
 
-所有 required 检查通过才可 PASS。已有共性限制须在主线风险清单和发布说明中保留；发现新缺陷不得用“Mac 也如此”掩盖。Windows 无权自行更改契约解决，提交具体复现和涉及编号，由 `macos/main` 统一决定。
+所有 required 检查通过才可 PASS。已有共性限制须在主线风险清单和发布说明中保留；发现新缺陷不得用“Mac 也如此”掩盖。Windows 无权自行更改契约解决，提交具体复现和涉及编号，由 `mac/main` 统一决定。
 
-本轮清空只重置开发分支，不撤销既有 `v2.0.1-windows` Release，也不将其改名当新包。重建前或仅浏览器预览过，不得发布新的 Windows Release。
+未完成的 required 用例仍阻止完整验收；提供预发布包时须明确保留缺项和签名限制。发布版本、单安装包资产与历史标签规则见 [版本政策](../platform-branch-and-version-policy.md)。

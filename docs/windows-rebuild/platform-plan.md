@@ -1,6 +1,6 @@
-# Windows 重建：固定技术栈与系统适配
+# Windows 平台：固定技术栈与系统适配
 
-本文件规定实现方法。Windows 执行端不得另选 UI 框架、重写页面、另造请求引擎或凭记忆恢复旧分支。重建是从指定 `main` 提交完整复用共享工程，再验证 Windows 适配。以派工记录中的 `main` 提交为准，禁止执行期间自行追随浮动版本。
+本文件规定实现方法。Windows 执行端不得另选 UI 框架、重写页面、另造请求引擎或凭记忆恢复旧分支。平台同步从指定 `main` 提交完整复用共享工程，再验证 Windows 适配。以派工记录中的 `main` 提交为准，禁止执行期间自行追随浮动版本。
 
 ## 1. 固定技术栈
 
@@ -24,12 +24,12 @@
 
 ## 2. 工程复制顺序
 
-1. 读取重建派工记录，固定 `main` 提交 SHA、功能/界面规格与验收编号；确认当前 Windows 分支是待重建状态。
+1. 读取当前基准记录，固定 `main` 提交 SHA、功能/界面规格与验收编号；记录同步前 Windows 完整 SHA 与工作树状态。
 2. 从该 `main` 提交取得完整工程，包括 `src/`、`src-tauri/`、`public/`、`assets/`、`scripts/`、锁文件、配置和测试。不是只取文档后重写实现，也不是从清空前的 Windows 提交恢复代码。
 3. 保留主线全部源文件。macOS 专属文件可以留在仓库，由现有 `cfg` / 平台配置隔离；禁止为了“纯 Windows”删除它们。
 4. 安装上述工具链，`npm ci`；先运行共享检查与 Windows 测试，记录未经修改基线的结果。工具链/网络/权限失败单独记录，不能通过删除测试或改产品规则绕过。
 5. 先验证 `main` 已有的 Windows 条件编译分支和脚本。确实需要修改时，只修改下述允许的系统适配面；每处记录源文件、原因、保持一致的用户行为和对应测试。
-6. 按界面规格逐页核对，在 Windows 完成构建、安装、升级、卸载、回环请求和视觉验收。完成前标记“重建中”，不发布新 Windows Release。
+6. 按界面规格逐页核对，在 Windows 完成构建、安装、升级、卸载、回环请求和视觉验收。未完成的项标记 FAIL/BLOCKED；只有全部门禁通过才可声明完整验收完成，预发布包必须列出缺项。
 
 ## 3. 文件变更边界
 
@@ -46,7 +46,7 @@
 
 `project_files.rs`、`capabilities/default.json` 仍原样复用；若目标机暴露新适配需求，先由 main 修改契约/代码/测试，Windows 不单独放行。
 
-这里的适配范围不是任意改动许可。即便属于适配文件，也必须保持相同行为并提供验证；共享行为缺陷先在 `macos/main` 修复、补测试，再同步，不能只修 Windows 形成另一套实现。`scripts/check-platform-parity.mjs` 当前允许部分系统适配文件内容不同，不能把该白名单当作免验收区。
+这里的适配范围不是任意改动许可。即便属于适配文件，也必须保持相同行为并提供验证；共享行为缺陷先在 `mac/main` 修复、补测试，再同步，不能只修 Windows 形成另一套实现。`scripts/check-platform-parity.mjs` 当前允许部分系统适配文件内容不同，不能把该白名单当作免验收区。
 
 ## 4. 窗口、WebView 与权限的精确配置
 
@@ -88,7 +88,7 @@
 
 ## 7. 固定检查顺序与阻塞条件
 
-在从指定 `main` 复制完成的 Windows x64 工程中执行；以下命令不能在清空后的说明分支直接运行：
+在从指定 `main` 同步并提交的 Windows x64 完整工程中执行：
 
 ```powershell
 node --version
@@ -108,6 +108,6 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml
 
 先构建安装器是为了准备合成 NSIS 安装/卸载测试工具链，不代表已获发布许可。共享/安装器单元测试只用临时数据、模拟下载和 `127.0.0.1` 服务，不调用业务接口；真实 WebView2 安装/升级另在受控 Windows 测试环境完成。用 `node scripts/smoke-server.mjs` 在 `127.0.0.1:18765` 提供原生冒烟请求，不得改用业务接口。
 
-平台分支提交后，在具有 `main`、`windows`、`macos` 三个引用的 checkout 执行 `node scripts/check-platform-parity.mjs --base <派工的 main 提交> --targets windows,macos`；当前检查不会将空分支标记为通过。清空/重建中不能把缺失源码或 `SKIP/PENDING` 写成一致性通过。
+平台分支提交后，在具有 `main`、`windows`、`mac` 三个引用的 checkout 执行 `node scripts/check-platform-parity.mjs --base <派工的 main 提交> --targets windows,mac`；当前检查不会将空分支标记为通过。清空/重建中不能把缺失源码或 `SKIP/PENDING` 写成一致性通过。
 
 验收证据必须包含 OS 完整版本、x64、Node/npm/Rust/MSVC/SDK/WebView2 实际版本、main/Windows 提交、各命令退出码、安装/升级/卸载/重启恢复、回环和界面验收编号。技术栈/依赖不一致、共享源差异、视觉/交互差异、数据迁移或凭据失败、安全边界不清时，不得选择替代方案；保留错误和最小复现，提交 `main` 补契约。只有工具路径等既定适配范围内的修复可以继续执行。

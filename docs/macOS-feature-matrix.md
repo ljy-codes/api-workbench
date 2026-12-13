@@ -1,6 +1,6 @@
 # EnvDock macOS / Windows 功能对照
 
-本表记录共同的业务能力与两个操作系统各自的验收边界。`main` 是功能主线，`windows` 与 `macos-旗舰版` 实现系统适配；**功能和图标必须一致，系统实现方式不要求相同**。2026-12-05 macOS `v4.0.0` 旗舰版已完成泊岸实现与本机验证，并获授权提交 `macos-旗舰版` 及旗舰版标签；尚未合入 main，验证结果见 [版本说明](releases/v4.0.0-macos.md)。既有 macOS 3.0.0 与 Windows 2.0.1 发布状态保留；Windows 分支仍待重建，旧 `v3.0.1` 只是历史任务预留号。接受 4.x 须重新派工固定 main SHA，不能仅凭本地版本说明宣称两端一致。
+`main` 是唯一共享来源，`mac` 与 `windows` 实现系统适配。本轮 main/mac **4.1.0**、Windows **4.1.1** 同功能同界面；固定源码、实际验证范围与未完成门禁见 [当前验证摘要](validation/current-release.md)。源码一致性与原生验收分别记录，不以版本号代替证据。
 
 ## 共同业务能力
 
@@ -18,8 +18,7 @@
 | 1.8 | 浅色、深色、系统、石墨黑四主题；请求/响应底色和语法色；旧主题回退 | 两端必须提供；共享测试与平台验收共同确认 | `src/components/SettingsPanel.tsx`, `src/lib/preferences.ts`, `src/themes.css` |
 | 1.8.1 | 直接 Bearer Token、完整变量引用、非法混合花括号/控制字符拒绝 | 两端必须提供；共享测试与平台验收共同确认 | `src/components/AuthEditor.tsx`, `src-tauri/src/engine/auth.rs`, `src-tauri/src/store.rs`, `src-tauri/src/engine/tests/v02.rs` |
 | 2.0.1 / 2.0.0 | 快捷键监听稳定化、工作台派生数据记忆化、渲染异常恢复、测试环境兼容、主题弱化文字、启动错误诊断、CSP 加固和版本校验 | 共享行为一致；构建、数据目录和系统适配分别验收 | `src/App.tsx`, `src/hooks/useWorkbench.ts`, `src/components/ErrorBoundary.tsx`, `src/test/setup.ts`, `src-tauri/src/lib.rs`, `src-tauri/tauri.conf.json`, `scripts/check-version.mjs` |
-| macOS 3.0.0 / Windows 3.0.1 待重建目标 | 大版本 UI 工作流、B「双舱桥」统一图标、搜索定位、共享主线同步；平台路径检查、测试密钥和窗口/构建实现分别保留 | macOS 在本机完成 Intel 验收；Windows 3.0.1 仍待目标系统构建与验收，既有 Windows 2.0.1 Release 不改动 | `src/App.tsx`, `src/styles.css`, `assets/brand/mark.svg`, `scripts/check-platform-parity.mjs`, `src-tauri/src/platform_paths.rs` |
-| macOS 4.0.0 本机实施目标 | 泊岸状态归属、文字发送/取消、只读生效来源、快照失效与迟到结果保护、宽窄容器回退 | 本机实施/验收中；DTO/IPC/SQLite 与依赖版本不扩展，完整覆盖链及三类扩展视图延后；未形成新的 main 或 Windows 基线 | `src/App.tsx`, `src/components/RequestEditor.tsx`, `src/components/VariablesEditor.tsx`, `src/hooks/useWorkbench.ts`, `src/styles.css`, `src/themes.css` |
+| 4.1.0 / 4.1.1 当前共享基线 | 泊岸完整工作台、文字发送/取消、生效来源与迟到结果保护、三主题统一、窗口状态同步、服务/目录默认折叠与搜索恢复 | 共享实现、自动回归及限定本机原生复核已完成；完整平台/视觉门禁仍按验证摘要记录，未修改 DTO/IPC/SQLite 或依赖 | `src/App.tsx`, `src/components/Sidebar.tsx`, `src/components/WindowControls.tsx`, `src/hooks/useWorkbench.ts`, `src/styles.css`, `src/themes.css` |
 
 ## 统一品牌图标
 
@@ -45,7 +44,7 @@
 ## 核对与验收
 
 ```sh
-node scripts/check-platform-parity.mjs --base main --targets windows,macos
+node scripts/check-platform-parity.mjs --base <完整main-SHA> --targets windows,mac
 node --test scripts/check-platform-parity.test.mjs
 npm run check:version
 npm run test:ci
@@ -63,7 +62,7 @@ npm run build
 | macOS 原生 | WebKit、Keychain、窗口、文件、`.app/.dmg`、Dock 图标 | 在 Mac 构建并完成安装、启动、签名和图标检查 |
 | Apple Silicon | arm64 架构、包签名和实际启动 | 交叉编译可检查构建与架构；启动仍需 M 系列设备 |
 
-当前 Windows 代码已清空，功能表是待恢复的目标，不是当前 Windows 完成情况。全分支检查应失败；只核对 Mac 时显式使用 `--targets macos`。恢复完整主线工程并完成 Windows 原生及成对视觉验收后，才可恢复两端一致声明。不能在 Mac 上宣称 Windows EXE 已重新构建或实测。原 Windows 已发布包保持原验证状态，等待 Windows 构建机完成新版交付。共享功能以 `main` 为准；平台适配不得因同步丢失已有系统修复。
+Windows 已恢复共享工程并完成本机 x64 构建、安装和启动；全部目标系统/缩放/升级卸载及严格几何验收仍有缺项。具体结果以当前验证摘要为准，不将本机成功扩大为完整发布验收。共享功能以固定 `main` 为准，平台修复不得因同步丢失。
 
 两端共同的产品限制继续适用：HTTP/1、无系统代理/自动重试/自动重定向、非 UTF-8 有损展示、无 OAuth/WebSocket/gRPC/脚本/批量测试。后续新增功能先更新共享代码与本表，再同步平台分支。
 

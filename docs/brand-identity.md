@@ -4,7 +4,7 @@
 
 ## 唯一母版
 
-`assets/brand/mark.svg` 是唯一可编辑母版。图形与配色由 `main` 维护，`windows` 和 `macos` 必须使用同一份母版及导出文件，不因系统不同改用其他标记。
+`assets/brand/mark.svg` 是唯一可编辑母版。图形与配色由 `main` 维护，`windows` 和 `mac` 必须使用同一份母版及导出文件，不因系统不同改用其他标记。
 
 | 角色 | 色值 |
 | --- | --- |
