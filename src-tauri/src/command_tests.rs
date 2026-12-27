@@ -197,3 +197,25 @@ async fn resolved_environment_input_drives_send_preview_export_and_response_comm
         saved.revision
     );
 }
+
+#[test]
+fn stale_webview_recovery_cleanup_removes_only_foreign_recovery_directories() {
+    let temp = tempfile::tempdir().unwrap();
+    let primary = temp.path().join("EBWebView");
+    let stale = temp.path().join("EBWebView-recovery-999999-100");
+    let active = temp
+        .path()
+        .join(format!("EBWebView-recovery-{}-200", std::process::id()));
+    let unrelated = temp.path().join("keep.txt");
+    std::fs::create_dir_all(&primary).unwrap();
+    std::fs::create_dir_all(&stale).unwrap();
+    std::fs::create_dir_all(&active).unwrap();
+    std::fs::write(&unrelated, b"keep").unwrap();
+
+    super::cleanup_stale_webview_recoveries(temp.path());
+
+    assert!(primary.is_dir());
+    assert!(!stale.exists());
+    assert!(active.is_dir());
+    assert!(unrelated.is_file());
+}

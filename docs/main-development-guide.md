@@ -1,6 +1,6 @@
 # main 开发主线约定
 
-`main` 保存唯一共享源码与契约，`mac` 先实现和验证新功能，`windows` 按固定主线完整提交执行系统适配。本轮版本为 main/mac **4.1.0**、Windows **4.1.1**；Windows 已恢复完整工程。固定来源、验证结果和发布缺项见 [当前验证摘要](validation/current-release.md)。
+`main` 保存唯一共享源码与契约，`mac` 先实现和验证新功能，`windows` 按固定主线完整提交执行系统适配。本轮版本为 main/mac **4.2.0**、Windows 目标同步版本 **4.2.1**；Windows 已恢复完整工程。固定来源、验证结果和发布缺项见 [当前验证摘要](validation/current-release.md) 与 [Windows 4.2.1 同步视觉指南](windows-rebuild/windows-4.2.1-sync-guide.md)。
 
 ## 分工
 

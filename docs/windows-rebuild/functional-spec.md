@@ -1,6 +1,6 @@
 # Windows 平台：功能与数据契约
 
-本轮 main/mac **4.1.0**、Windows **4.1.1** 复用同一完整共享实现，未扩展 DTO/IPC、数据库迁移、依赖或容量。固定来源与验证边界见 [当前验证摘要](../validation/current-release.md)。执行时按同一个完整 main SHA 读取源码、样例与测试，不混用历史版本；只有完成下表全部编号并通过 [验收规范](acceptance.md)，才可声明完整验收完成。
+本轮 main/mac **4.2.0**、Windows **4.2.1** 复用同一完整共享实现；不更改 Rust DTO、SQLite 迁移版本或第三方依赖，新增原生备份恢复命令 `restore_workspace_backup`。固定来源、多图视觉对照与验证边界见 [当前验证摘要](../validation/current-release.md) 与 [Windows 4.2.1 同步指南](windows-4.2.1-sync-guide.md)。执行时按同一个完整 main SHA 读取源码、样例与测试，不混用历史版本；只有完成下表全部编号并通过 [验收规范](acceptance.md)，才可声明完整验收完成。
 
 本轮技术路线固定为复用 `main` 的 React/TypeScript/CSS、Rust/Tauri、SQLite、CodeMirror、reqwest 及现有锁文件。**不得另写一套 UI、请求引擎、变量解析、导入导出、存储业务或主题系统。** Windows 只适配原生窗口、WebView2、文件路径/选择器、DPAPI、构建与安装交付。组件、函数与测试是精确算法定义，下文用于解释它们的用户行为，不能用文字摘要替代原文件。
 
@@ -42,7 +42,7 @@
 | F18 OpenAPI | 离线 Swagger 2.0 / OAS 3.0、3.1，新建或更新预览 | 只导入 HTTP 请求子集，所选行应用；预览失效时拒绝覆盖；本地地址、配置、环境覆盖保留；不保存响应 Schema/回调/Webhook，不做通用 Schema 校验或外部 `$ref` 获取 | `openapi.ts`、`OpenApiImportDialog.tsx`；`openapi` / `OpenApiImportDialog` tests |
 | F19 离线工具 | 打开 JSON 工具和开发工具箱 | JSON 格式化/压缩/去 null/折叠/搜索、精确双栏对比、转义还原、路径提取及 JSON/行/CSV/SQL IN 输出；URL/Base64、时间戳、JWT 结构、单引号列表。JWT 不验证签名，工具不联网、不操作数据库，关闭重开清草稿；对话框快捷键不发送工作区请求 | `JsonToolsDialog.tsx`、`JsonCompareTool.tsx`、`JsonStringTool.tsx`、`JsonExtractPanel.tsx`、`DevToolsDialog.tsx`、`json-toolbox.ts`、`dev-tools.ts` |
 | F20 标签/导航/设置与状态 | 侧栏搜索、标签右键、最近关闭、命令面板、主题布局、来源容器切换 | 搜索/标签/命令范围与快捷键保持；主题、分屏与尺寸偏好仍按原规则本机保存。正常态取消独立 PULSE 横条，项目/活动环境/保存归顶栏，执行归请求，响应归属保持捕获身份，异常/其他进行中请求按需提示。来源默认关闭、宽屏非模态停靠/窄窗变量页签回退，不增加持久偏好或虚构执行阶段 | `Sidebar.tsx`、`RequestTabs.tsx`、`commands.ts`、`closed-tabs.ts`、`preferences.ts`、`App.tsx`、`RequestEditor.tsx` |
-| F21 本地维护 | 备份、清单条/全部缓存，可选清请求正文，空间回收 | 备份仅已保存工作区；未保存草稿不冒充已备份。清条只作用当前接口+环境；工作区清理有确认，执行中不允许；可选清全部项目正文/form 后保存；逐阶段失败真实报告，不宣称部分失败全部完成 | `DataCleanup.tsx`、`useWorkbench.ts`、`store.rs`、`store/responses.rs`、`App.desktop` tests |
+| F21 本地维护 | 备份、从备份文件校验恢复、清单条/全部缓存，可选清请求正文，空间回收 | 备份仅已保存工作区；从备份恢复仅接受 `.sqlite`/`.db` 普通文件（≤128MiB），只读校验通过后先自动留存当前库备份快照再原子恢复；清条只作用当前接口+环境；工作区清理有确认，执行中不允许；可选清全部项目正文/form 后保存；逐阶段失败真实报告，不宣称部分失败全部完成 | `DataCleanup.tsx`、`SettingsPanel.tsx`、`useWorkbench.ts`、`store.rs`、`store/responses.rs`、`App.desktop` tests |
 | F22 桌面/交付 | 窗口拖动/最小化/最大化/关闭、重开、多实例、安装升级 | 复用自绘窗口与退出保护，运行中/未保存退出提示；单实例激活已有窗口；启动失败须有安全诊断而非无提示退出。Windows 安装数据路径、DPAPI、WebView2、升级保留/卸载选择按主线脚本执行；图标取 B 母版 | `WindowControls.tsx`、`useNativeClose.ts`、`lib.rs`、`secrets.rs`、`scripts/*.ps1`、`src-tauri/installer/` |
 
 ## 3. 数值边界（不得自行放大/缩小）
@@ -89,7 +89,7 @@ MiB=1024×1024 字节；标明“字符”的项目按 JS 字符长度，不能�
 | `cancel_request` | `{executionId}` → void；未知 ID 的取消幂等 |
 | `pick_upload_file` / `read_project_file` | 无 → 本机路径/null / 项目文本/null |
 | `write_project_file` / `write_investigation_report` | `{content}` → 路径/null；取消选择器不创建文件 |
-| `export_curl` / `backup_workspace` | `{input}` → 脱敏文本 / 无 → 备份路径 |
+| `export_curl` / `backup_workspace` / `restore_workspace_backup` | `{input}` → 脱敏文本 / 无 → 备份路径 / 无 → 恢复后的 `Workspace` 或取消选择器时 `null` |
 | `load_response` / `save_response` | `{requestId,environmentId}` → ResponseData/null / 同键加 `{response}` → void |
 | `clear_response` / `clear_responses` / `compact_storage` | 当前键 / 无 / 无 → void |
 | `app_info` | 无 → `{dataDir,version,portable}` |

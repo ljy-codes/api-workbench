@@ -6,12 +6,10 @@
 
 | 平台 | 本轮版本 | 安装包入口 |
 | --- | --- | --- |
-| macOS Intel x64 | **4.1.0** | [macOS 旗舰版 Release](https://github.com/ljy-codes/api-workbench/releases/tag/v4.1.0-mac-旗舰版) |
-| Windows x64 | **4.1.1** | [Windows 旗舰版 Release](https://github.com/ljy-codes/api-workbench/releases/tag/v4.1.1-windows-旗舰版) |
+| macOS Intel x64 | **4.2.0** | [macOS 旗舰版 Release](https://github.com/ljy-codes/api-workbench/releases/tag/v4.2.0-mac-旗舰版) |
+| Windows x64 | **4.2.1**（待按 4.2.0 基线同步构建，当前已发布 [4.1.1](https://github.com/ljy-codes/api-workbench/releases/tag/v4.1.1-windows-旗舰版)） | [Windows 4.2.1 同步视觉指南](docs/windows-rebuild/windows-4.2.1-sync-guide.md) |
 
-本轮提供两端新版本预发布安装包，已重新构建并完成本机升级、启动和原数据读回核对。两端复用同一套功能、界面和 B「双舱桥」图标；修订号按 macOS 偶数、Windows 奇数区分平台。完整验收仍有缺项，发布状态与范围见 [验证摘要](docs/validation/current-release.md)，以 Release 中的预发布标识、文件名及 SHA-256 为准。
-
-本轮在泊岸工作台上统一三主题、窗口按钮和弹层样式，服务与所有层级目录默认折叠。搜索会临时显示匹配项，清空后恢复手工展开状态；切换项目重新折叠。没有更改数据库格式、密钥设施或请求引擎。
+本轮 macOS/main 升级至 **4.2.0**：修复请求时间线落盘反转并消除重复序列化开销；将大 JSON 折叠计算移入后台 Worker 并按文档变更增量渲染注释；优化 SQLite 高频配置校验与批量读写并加入 macOS 钥匙串内存缓存；新增侧栏一键定位与右键编辑/复制/删除、工作区管理实时筛选、Params/Headers 批量编辑与内联补全、路径查询参数一键提取、命令面板跨接口/环境/项目动态跳转、设置页备份文件一键校验恢复及孤儿恢复目录自动清理。Windows 端按 [4.2.1 同步视觉指南](docs/windows-rebuild/windows-4.2.1-sync-guide.md) 整批同步共享源码即可保持同源同界面。完整发布范围与缺项见 [验证摘要](docs/validation/current-release.md)。
 
 ## 安装与数据
 
@@ -75,7 +73,7 @@
 - 响应正文预览最多 2 MiB，超限停止接收并标记截断；接收量不表示完整响应大小。JSON 变量仅支持字符串值，不支持键名或裸 JSON 结构占位符。
 - 每个接口 × 环境只缓存最近一次响应，加密响应缓存总预算为 64 MiB；手工备份不自动删除。设置中的数据清理可另行选择清空请求正文/表单，需要确认。
 - 请求时间线会话预算为 50 条 / 16 MiB，跨重启投影为 50 条 / 4 MiB 的 WebView localStorage JSON。历史未加密，可能包含正文与字面量凭据；不能视为完整归档或声称所有本机数据均加密。
-- 导出与排查包会脱敏已识别凭据；分享前仍需人工复核业务文本。没有备份恢复 UI、脚本、接口串联或批量测试；尚无完整启动耗时与峰值内存定量基准。
+- 导出与排查包会脱敏已识别凭据；分享前仍需人工复核业务文本。支持「备份已保存工作区」与「从备份文件恢复…」（恢复前自动留存当前库快照）；没有脚本、接口串联或批量测试；尚无完整启动耗时与峰值内存定量基准。
 
 ## 开发与验证
 

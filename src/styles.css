@@ -535,3 +535,15 @@ kbd { font: 10px "Segoe UI", sans-serif; border: 1px solid #3b3d4d; border-radiu
 .workspace-save-error > button { flex-shrink: 0; padding: 4px 10px; }
 .background-execution { color: var(--text-secondary); background: var(--surface-subtle); }
 .save-state.save-failed { color: var(--danger); }
+.pairs-actions { display: flex; align-items: center; gap: 14px; margin-top: 8px; flex-wrap: wrap; }
+.pairs-bulk { display: flex; flex-direction: column; gap: 8px; padding: 6px 2px; }
+.pairs-bulk-textarea { width: 100%; min-height: 140px; resize: vertical; padding: 9px 10px; border: 1px solid var(--border); border-radius: 5px; background: var(--code-bg); color: var(--text); font: 12px/1.6 Consolas, "SF Mono", Menlo, monospace; }
+.pairs-bulk-textarea:focus { outline: none; border-color: var(--accent-border); box-shadow: 0 0 0 1px var(--accent-border); }
+.inline-suggestions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 5px 8px 6px 46px; border-bottom: 1px solid var(--border); background: var(--surface-subtle); font-size: 11px; color: var(--muted); }
+.url-bar + .inline-suggestions { padding-left: 10px; border: 1px solid var(--border); border-radius: 5px; margin-top: 4px; }
+.suggestion-chip { min-height: 22px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--panel); color: var(--text); font: 11px/1.4 Consolas, "SF Mono", Menlo, monospace; cursor: pointer; }
+.suggestion-chip:hover { border-color: var(--accent-border); color: var(--accent); background: var(--button-hover); }
+.url-extract-query { flex-shrink: 0; padding: 0 8px; font-size: 11px; white-space: nowrap; }
+.entity-filter-field { display: flex; align-items: center; gap: 7px; min-width: 240px; max-width: 320px; min-height: 34px; padding: 0 9px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-subtle); color: var(--muted); align-self: flex-end; }
+.entity-filter-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 12px; padding: 6px 0; }
+.settings-backup-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }

@@ -33,15 +33,61 @@ export function historyRequestSnapshot(request: RequestDefinition): RequestDefin
   return structuredClone(snapshot);
 }
 
+const serializedSizeCache = new WeakMap<RequestHistoryEntry, number>();
+const textEncoder = new TextEncoder();
+
+function entryBytes(value: RequestHistoryEntry): number {
+  const cached = serializedSizeCache.get(value);
+  if (cached !== undefined) return cached;
+  const computed = textEncoder.encode(JSON.stringify(value)).byteLength;
+  serializedSizeCache.set(value, computed);
+  return computed;
+}
+
+/**
+ * Trim a newest-first list to fit entry count and serialized JSON array UTF-8
+ * byte budgets, deduplicating execution IDs while keeping the newest entries.
+ */
+function trimNewestFirst(
+  entries: readonly RequestHistoryEntry[],
+  limits: { maxEntries: number; maxBytes: number },
+  skipOversizedHead = false,
+): RequestHistoryEntry[] {
+  if (limits.maxEntries < 1) return [];
+  const next: RequestHistoryEntry[] = [];
+  const seen = new Set<string>();
+  let used = 2; // '[' and ']'
+  for (const candidate of entries) {
+    if (seen.has(candidate.id)) continue;
+    const separator = next.length > 0 ? 1 : 0;
+    const size = entryBytes(candidate) + separator;
+    if (used + size > limits.maxBytes) {
+      if (skipOversizedHead && candidate !== entries[entries.length - 1] && entryBytes(candidate) + 2 > limits.maxBytes) {
+        // An oversized 16 MiB session entry (> 4 MiB storage cap) should not
+        // prevent subsequent smaller recent entries from persisting.
+        seen.add(candidate.id);
+        continue;
+      }
+      break;
+    }
+    seen.add(candidate.id);
+    next.push(candidate);
+    used += size;
+    if (next.length >= limits.maxEntries) break;
+  }
+  return next;
+}
+
 export function appendHistory(entries: RequestHistoryEntry[], entry: RequestHistoryEntry,
   limits = { maxEntries: 50, maxBytes: 16 * 1024 * 1024 }): RequestHistoryEntry[] {
-  const bytes = (value: RequestHistoryEntry) => new TextEncoder().encode(JSON.stringify(value)).byteLength;
-  let used = bytes(entry) + 2; // Include JSON array brackets and separators in the budget.
+  const headBytes = textEncoder.encode(JSON.stringify(entry)).byteLength;
+  serializedSizeCache.set(entry, headBytes);
+  let used = headBytes + 2; // Include JSON array brackets and separators in the budget.
   if (used > limits.maxBytes || limits.maxEntries < 1) return entries;
   const next = [entry];
   for (const previous of entries) {
     if (previous.id === entry.id) continue;
-    const size = bytes(previous) + 1;
+    const size = entryBytes(previous) + 1;
     if (next.length >= limits.maxEntries || used + size > limits.maxBytes) break;
     next.push(previous);
     used += size;
@@ -68,13 +114,15 @@ export function loadPersistedHistory(): RequestHistoryEntry[] {
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.reduce<RequestHistoryEntry[]>((entries, value) => {
-      if (!value || typeof value !== 'object') return entries;
+    const valid: RequestHistoryEntry[] = [];
+    for (const value of parsed) {
+      if (!value || typeof value !== 'object') continue;
       const candidate = value as Partial<RequestHistoryEntry>;
       if (typeof candidate.id !== 'string' || typeof candidate.projectId !== 'string'
-        || !candidate.request || typeof candidate.request !== 'object') return entries;
-      return appendHistory(entries, candidate as RequestHistoryEntry, PERSISTED_HISTORY_LIMITS);
-    }, []);
+        || !candidate.request || typeof candidate.request !== 'object') continue;
+      valid.push(candidate as RequestHistoryEntry);
+    }
+    return trimNewestFirst(valid, PERSISTED_HISTORY_LIMITS);
   } catch {
     return [];
   }
@@ -85,10 +133,7 @@ export function persistHistory(entries: RequestHistoryEntry[]): void {
   const storage = browserStorage();
   if (!storage) return;
   try {
-    let bounded: RequestHistoryEntry[] = [];
-    for (const entry of entries) {
-      bounded = appendHistory(bounded, entry, PERSISTED_HISTORY_LIMITS);
-    }
+    const bounded = trimNewestFirst(entries, PERSISTED_HISTORY_LIMITS, true);
     storage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(bounded));
   } catch {
     // Quota and storage permission errors are intentionally non-fatal. The

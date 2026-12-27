@@ -4,9 +4,10 @@ import { formatJson } from '../lib/json-format';
 import { ArrowUpRight, ChevronDown, ChevronUp, Clock3, Copy, Ellipsis, Eye, ScanLine, Search, WandSparkles, X } from 'lucide-react';
 import type { Workbench } from '../hooks/useWorkbench';
 import type { TemporaryRequestsModel } from '../hooks/useTemporaryRequests';
-import type { Environment, RequestDefinition, Service } from '../types';
+import type { Environment, Pair, RequestDefinition, Service } from '../types';
 import { desktop } from '../lib/ipc';
-import { PairsEditor } from './PairsEditor';
+import { uid, variableOwners } from '../lib/workspace';
+import { PairsEditor, unclosedVariableQuery } from './PairsEditor';
 import { VariablesEditor } from './VariablesEditor';
 import { AuthEditor } from './AuthEditor';
 import { FormEditor } from './FormEditor';
@@ -18,12 +19,65 @@ import './dock-panels.css';
 
 const CodeEditor = lazy(() => import('./CodeEditor'));
 
+const COMMON_HEADERS = [
+  'Accept',
+  'Accept-Language',
+  'Authorization',
+  'Cache-Control',
+  'Content-Type',
+  'Cookie',
+  'If-None-Match',
+  'Origin',
+  'Referer',
+  'User-Agent',
+  'X-Api-Key',
+  'X-Request-Id',
+] as const;
+
+export function extractPathQueryPairs(rawPath: string): { cleanPath: string; pairs: Pair[] } | null {
+  const qIndex = rawPath.indexOf('?');
+  if (qIndex < 0) return null;
+  const hashIndex = rawPath.indexOf('#', qIndex);
+  const queryPart = rawPath.slice(qIndex + 1, hashIndex >= 0 ? hashIndex : undefined);
+  if (!queryPart.trim()) return null;
+  const hashPart = hashIndex >= 0 ? rawPath.slice(hashIndex) : '';
+  const cleanPath = `${rawPath.slice(0, qIndex) || '/'}${hashPart}`;
+  const decodePart = (part: string) => {
+    // Preserve raw {{variable}} templates verbatim while decoding regular percent-escapes.
+    if (part.includes('{{') || part.includes('}}')) return part;
+    try { return decodeURIComponent(part.replace(/\+/g, ' ')); }
+    catch { return part; }
+  };
+  const pairs: Pair[] = [];
+  for (const segment of queryPart.split('&')) {
+    if (!segment) continue;
+    const eq = segment.indexOf('=');
+    const key = decodePart(eq >= 0 ? segment.slice(0, eq) : segment);
+    const value = eq >= 0 ? decodePart(segment.slice(eq + 1)) : '';
+    pairs.push({ id: uid(), key, value, enabled: true });
+  }
+  return pairs.length ? { cleanPath, pairs } : null;
+}
+
 export function RequestEditor({ model, onConfigureAddresses, onTemporaryRequest }: { model: Workbench; onConfigureAddresses?: () => void; onTemporaryRequest?: () => void }) {
   const binding = model.workspace.bindings.find(b => b.serviceId === model.request?.serviceId && b.environmentId === model.environment?.id);
   const service = model.workspace.services.find(s => s.id === model.request?.serviceId);
+  const variableNames = useMemo(() => {
+    const owners = variableOwners(model.workspace, model.project?.id ?? '', model.environment?.id ?? null, model.request);
+    const ownerMap = new Map(owners.filter(o => o.ownerId).map(o => [o.scope, o.ownerId] as const));
+    const names = new Set<string>();
+    for (const v of model.workspace.variables ?? []) {
+      if (v.name.trim() && ownerMap.get(v.scope) === v.ownerId) names.add(v.name.trim());
+    }
+    for (const temp of model.temporary ?? []) {
+      if (temp.enabled && temp.key.trim()) names.add(temp.key.trim());
+    }
+    return [...names];
+  }, [model.workspace, model.project?.id, model.environment?.id, model.request, model.temporary]);
   return <RequestEditorContent model={model} environment={model.environment} service={service}
     baseUrl={binding?.enabled ? binding.baseUrl : undefined} copyCurl={model.copyCurl} onTemporaryRequest={onTemporaryRequest}
     variables={showPreview => <VariablesEditor model={model} hidePreview={!showPreview} onConfigureAddresses={onConfigureAddresses} />}
+    variableNames={variableNames}
     previewStale={model.previewStale} loading={model.loading} />;
 }
 
@@ -34,12 +88,13 @@ export function TemporaryRequestEditor({ model }: { model: TemporaryRequestsMode
 type EditorModel = Pick<Workbench, 'request' | 'execution' | 'preview' | 'busy' | 'updateRequest' | 'execute' | 'cancel' | 'setNotice'> & {
   pickFile: () => Promise<string | null>;
 };
-function RequestEditorContent({ model, temporary = false, environment, service, baseUrl, copyCurl, variables, onTemporaryRequest, previewStale = false, loading = false }: {
+function RequestEditorContent({ model, temporary = false, environment, service, baseUrl, copyCurl, variables, onTemporaryRequest, previewStale = false, loading = false, variableNames = [] }: {
   model: EditorModel; temporary?: boolean; environment?: Environment; service?: Service;
   baseUrl?: string; copyCurl?: () => Promise<void>; variables?: (showPreview: boolean) => ReactNode; onTemporaryRequest?: () => void;
-  previewStale?: boolean; loading?: boolean;
+  previewStale?: boolean; loading?: boolean; variableNames?: readonly string[];
 }) {
   const [tab, setTab] = useState(model.request?.bodyType !== 'none' ? 'body' : 'query');
+  const [pathFocused, setPathFocused] = useState(false);
   const [bodySearchOpen, setBodySearchOpen] = useState(false);
   const [bodySearch, setBodySearch] = useState('');
   const [activeBodyMatch, setActiveBodyMatch] = useState(-1);
@@ -191,11 +246,25 @@ function RequestEditorContent({ model, temporary = false, environment, service, 
     {environment?.isProduction && <p className="warning-line">当前为生产环境；发送前需再次确认。取消请求不代表回滚。</p>}
     <div className="url-bar">
       <select className={`method-${request.method}`} aria-label="请求方法" value={request.method} onChange={e => update({ method: e.target.value })}>{['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'].map(m => <option key={m}>{m}</option>)}</select>
-      <input aria-label={temporary ? '请求完整地址' : '接口路径'} autoComplete="off" spellCheck={false} value={request.path} title={temporary ? '输入完整 HTTP/HTTPS 地址，无需配置环境' : baseUrl ?? '当前环境尚未启用地址绑定'} placeholder={temporary ? 'https://example.com/api/users' : '/users/{{userId}}'} onChange={e => update({ path: e.target.value })} />
+      <input aria-label={temporary ? '请求完整地址' : '接口路径'} autoComplete="off" spellCheck={false} value={request.path} title={temporary ? '输入完整 HTTP/HTTPS 地址，无需配置环境' : baseUrl ?? '当前环境尚未启用地址绑定'} placeholder={temporary ? 'https://example.com/api/users' : '/users/{{userId}}'} onFocus={() => setPathFocused(true)} onBlur={() => setPathFocused(false)} onChange={e => update({ path: e.target.value })} />
+      {canEdit && !model.busy && extractPathQueryPairs(request.path) && <button type="button" className="text-button url-extract-query" aria-label="提取路径中的查询参数" title="将地址中的 ?key=value 拆分到 Params 页签" onClick={() => {
+        const extracted = extractPathQueryPairs(request.path);
+        if (!extracted) return;
+        update({ path: extracted.cleanPath, query: [...request.query, ...extracted.pairs] });
+        chooseTab('query');
+      }}>提取参数</button>}
       {execution?.running
         ? <button className="cancel-button" aria-label={execution.cancelRequested ? '取消中' : '取消请求'} title="取消请求" disabled={execution.cancelRequested} onClick={() => void model.cancel()}>{execution.cancelRequested ? '取消中' : '取消'}</button>
         : <button className="primary send-button" aria-label="发送请求" title="发送请求 · Ctrl/Cmd+Enter" disabled={!desktop || !canEdit || model.busy} onClick={() => void model.execute()}>发送</button>}
     </div>
+    {(() => {
+      const openVar = pathFocused && !temporary && variableNames.length ? unclosedVariableQuery(request.path) : null;
+      const matches = openVar ? variableNames.filter(name => !openVar.query || name.toLocaleLowerCase().includes(openVar.query)).slice(0, 6) : [];
+      return matches.length > 0 && openVar ? <div className="inline-suggestions" aria-label="接口路径变量补全">
+        <span>变量：</span>
+        {matches.map(name => <button key={name} type="button" className="suggestion-chip" onMouseDown={e => e.preventDefault()} onClick={() => { update({ path: `${openVar.prefix}{{${name}}}` }); setPathFocused(false); }}>{`{{${name}}}`}</button>)}
+      </div> : null;
+    })()}
     <div className="url-preview">
       <ArrowUpRight size={13} /><span className="ellipsis" title={model.preview?.url}>{model.preview?.url ?? (!desktop ? '浏览器模式不解析凭据、不发送网络请求'
         : !temporary && !baseUrl ? '当前环境尚未启用地址绑定' : model.busy ? '正在准备脱敏地址…'
@@ -251,8 +320,8 @@ function RequestEditorContent({ model, temporary = false, environment, service, 
     <div className="request-tab-content">
     {inlineSource && sourceView}
     <fieldset className={`editor-content ${tab === 'body' && ['json', 'text'].includes(request.bodyType) ? 'body-content' : ''}`} role="tabpanel" aria-label={tabLabel} disabled={!canEdit || model.busy} hidden={inlineSource}>
-      {tab === 'query' && <PairsEditor value={request.query} onChange={query => update({ query })} onInspectVariable={temporary ? undefined : openSources} />}
-      {tab === 'headers' && <PairsEditor label="请求头" value={request.headers} onChange={headers => update({ headers })} onInspectVariable={temporary ? undefined : openSources} />}
+      {tab === 'query' && <PairsEditor value={request.query} onChange={query => update({ query })} onInspectVariable={temporary ? undefined : openSources} variableNames={temporary ? undefined : variableNames} />}
+      {tab === 'headers' && <PairsEditor label="请求头" value={request.headers} onChange={headers => update({ headers })} onInspectVariable={temporary ? undefined : openSources} keySuggestions={COMMON_HEADERS} variableNames={temporary ? undefined : variableNames} />}
       {tab === 'auth' && <AuthEditor key={request.id} value={request.auth} onChange={auth => update({ auth })} inherited={!temporary} temporary={temporary} />}
       {(tab === 'body' || sourceOpen && !wideSource && sourcePreviousTab.current === 'body') && <div className="request-body-content" hidden={tab !== 'body'}>{request.bodyType === 'none'
         ? <div className="table-empty">此请求不发送正文。在上方选择正文类型后开始编辑。</div>

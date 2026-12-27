@@ -2,7 +2,7 @@
 
 本页替换旧 M1/M2 简版 DTO；禁止从旧文档抄写缺字段的模型。Windows 必须原样复用指定 main 基线的类型与实现，不能自行设计兼容格式。
 
-本轮 4.1.0 / 4.1.1 不扩展 Rust DTO、IPC 或 SQLite schema。变量来源查看复用 `Preview.resolvedVariables` 的 `name/value/source/isSecret`，上下文与变更代次属于前端瞬时状态；它不提供逐层覆盖链，也不授权向界面返回持久秘密明文。两端使用固定 main 完整提交内的契约，不从不同历史版本挑取文件。
+本轮 4.2.0 / 4.2.1 不改变 Rust DTO 或 SQLite schema（保持 v1→v2→v3），新增一项无入参备份恢复命令 `restore_workspace_backup`（原生文件选择器读取 `.sqlite`/`.db` 备份，只读校验通过后先自动留存当前库安全快照再原子恢复）。变量来源查看继续复用 `Preview.resolvedVariables` 的 `name/value/source/isSecret`。两端使用固定 main 完整提交内的契约，不从不同历史版本挑取文件。
 
 ## 唯一字段来源
 
@@ -20,7 +20,7 @@
 
 | 分组 | 必须保留的命令 |
 | --- | --- |
-| 工作区与备份 | `load_workspace`、`save_workspace`、`backup_workspace`、`app_info` |
+| 工作区与备份 | `load_workspace`、`save_workspace`、`backup_workspace`、`restore_workspace_backup`、`app_info` |
 | 发送与预览 | `preview_request`、`send_request`、`send_request_detailed`、`preview_temporary_request`、`send_temporary_request`、`cancel_request` |
 | 响应缓存 | `load_response`、`save_response`、`clear_response`、`clear_responses`、`compact_storage` |
 | 文件与交换 | `pick_upload_file`、`read_project_file`、`write_project_file`、`write_investigation_report`、`export_curl` |

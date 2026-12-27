@@ -1,6 +1,6 @@
 # Windows 平台执行入口
 
-`windows-rebuild/` 路径作为固定规范入口保留。Windows 已从固定 main 源码恢复完整共享工程，并完成 x64 构建、安装与本机启动；当前不再是空分支或“等待重建”。本轮准备 macOS/main **4.1.0**、Windows **4.1.1**，完整原生发布验收仍有缺项，见 [验证摘要](../validation/current-release.md)。
+`windows-rebuild/` 路径作为固定规范入口保留。Windows 已从固定 main 源码恢复完整共享工程；本轮 macOS/main 已推进至 **4.2.0**，Windows 准备按 [4.2.1 同步视觉指南](windows-4.2.1-sync-guide.md) 同步升级至 **4.2.1**。完整原生发布验收仍有缺项，见 [验证摘要](../validation/current-release.md)。
 
 ## 固定来源与边界
 

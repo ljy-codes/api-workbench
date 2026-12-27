@@ -109,3 +109,21 @@ it('JSON 编辑器高亮注释并支持 Mod+/ 注释或恢复选中行', async (
   fireEvent.keyDown(content, { key: '/', code: 'Slash', ctrlKey: true });
   expect(view.state.doc.toString()).toBe(value);
 });
+
+it('只读响应正文复用预计算折叠映射且移动光标不触发注释重扫', async () => {
+  const jsonComments = await import('../lib/json-comments');
+  const spy = vi.spyOn(jsonComments, 'findJsonCommentRanges');
+  const { prepareJsonDocument } = await import('../lib/json-document');
+  const prepared = prepareJsonDocument('{"items":[1,2,3]}');
+  spy.mockClear();
+  const { container } = render(
+    <CodeEditor value={prepared.formatted} isJson readOnly label="响应正文" precomputedFolds={prepared.folds} />,
+  );
+  const view = EditorView.findFromDOM(screen.getByLabelText('响应正文'))!;
+  view.dispatch({ selection: { anchor: 2, head: 5 } });
+  expect(spy).not.toHaveBeenCalled();
+  const line = view.state.doc.lineAt(prepared.formatted.indexOf('"items"'));
+  view.dispatch({ effects: foldEffect.of(foldable(view.state, line.from, line.to)!) });
+  await waitFor(() => expect(container.querySelector('.cm-foldPlaceholder')?.textContent).toBe('3 项'));
+  spy.mockRestore();
+});

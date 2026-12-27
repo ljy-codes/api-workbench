@@ -38,6 +38,73 @@ export function cascadeDelete(workspace: Workspace, kind: EntityKind, id: string
   return w;
 }
 
+export function cascadeDeleteSummary(before: Workspace, after: Workspace): string {
+  const keys = ['projects', 'environments', 'services', 'folders', 'requests', 'bindings', 'variables'] as const;
+  const labels = ['项目', '环境', '服务', '目录', '接口', '绑定', '变量'];
+  return keys.map((key, i) => `${before[key].length - after[key].length} 个${labels[i]}`).join('、');
+}
+
+export function duplicateRequest(
+  workspace: Workspace,
+  requestId: string,
+): { workspace: Workspace; clonedId: string; skippedSecrets: boolean } | null {
+  const sourceIndex = workspace.requests.findIndex(r => r.id === requestId);
+  if (sourceIndex < 0) return null;
+  const source = workspace.requests[sourceIndex];
+  const siblings = new Set(
+    workspace.requests
+      .filter(r => r.serviceId === source.serviceId && (r.folderId ?? null) === (source.folderId ?? null))
+      .map(r => r.name),
+  );
+  const baseName = `${source.name} (副本)`.slice(0, 120);
+  let name = baseName;
+  let suffix = 2;
+  while (siblings.has(name)) {
+    const tag = ` (副本 ${suffix++})`;
+    name = `${source.name.slice(0, Math.max(1, 120 - tag.length))}${tag}`;
+  }
+  const clonePairs = (pairs: RequestDefinition['query']) => pairs.map(pair => ({ ...pair, id: uid() }));
+  const cloneForm = (form?: RequestDefinition['form']) => form?.map(field => ({ ...field, id: uid() }));
+  const clonedId = uid();
+  const cloned: RequestDefinition = {
+    ...structuredClone(source),
+    id: clonedId,
+    name,
+    query: clonePairs(source.query),
+    headers: clonePairs(source.headers),
+    form: cloneForm(source.form),
+    environmentConfigs: source.environmentConfigs
+      ? Object.fromEntries(
+        Object.entries(source.environmentConfigs).map(([envId, cfg]) => [
+          envId,
+          {
+            ...structuredClone(cfg),
+            query: clonePairs(cfg.query),
+            headers: clonePairs(cfg.headers),
+            form: cloneForm(cfg.form),
+          },
+        ]),
+      )
+      : undefined,
+  };
+  const requestVariables = workspace.variables.filter(v => v.scope === 'request' && v.ownerId === source.id);
+  const skippedSecrets = requestVariables.some(v => v.isSecret);
+  const clonedVariables = requestVariables
+    .filter(v => !v.isSecret)
+    .map(v => ({ ...structuredClone(v), id: uid(), ownerId: clonedId }));
+  const nextRequests = workspace.requests.slice();
+  nextRequests.splice(sourceIndex + 1, 0, cloned);
+  return {
+    workspace: {
+      ...workspace,
+      requests: nextRequests,
+      variables: clonedVariables.length ? [...workspace.variables, ...clonedVariables] : workspace.variables,
+    },
+    clonedId,
+    skippedSecrets,
+  };
+}
+
 export function variableOwners(w: Workspace, projectId: string, environmentId: string | null, request?: RequestDefinition) {
   const binding = w.bindings.find(b => b.serviceId === request?.serviceId && b.environmentId === environmentId);
   return [
