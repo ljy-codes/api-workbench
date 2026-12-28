@@ -168,6 +168,7 @@ export function ResponsePanel({ execution, onClear, baseline, onSaveBaseline, on
               : <p className="warning-line">比较基准无法解析，请重新设置。{baselineDocument.notice}</p>)}
           </> : document.loading && format !== 'text' ? <div className="table-empty" role="status"><LoaderCircle size={16} className="spin" /> 正在后台处理 JSON，可切换原始文本查看…</div>
             : body ? <div className="response-code"><Suspense fallback={<div className="table-empty">正在加载响应…</div>}><CodeEditor ref={editor} value={body} isJson={validJson && format === 'json'} readOnly label="响应正文" matches={found.matches} reveal={reveal}
+              precomputedFolds={validJson && format === 'json' ? document.folds : undefined}
               onSelectPosition={inspectorOpen && canInspect && format === 'json' ? position => {
                 const node = jsonNodeAt(body, position);
                 if (node) setSelectedPath(node.path);

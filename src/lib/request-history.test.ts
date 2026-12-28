@@ -23,6 +23,23 @@ describe('受限会话时间线', () => {
     expect(loadPersistedHistory()).toEqual([]);
   });
 
+  it('会话记录总大小超过 4 MiB 落盘上限时优先保留最新请求，且跳过单条超大记录保留其余近期记录', () => {
+    localStorage.clear();
+    const payload = 'x'.repeat(1_500_000);
+    const newest = { ...entry('newest'), error: payload };
+    const middle = { ...entry('middle'), error: payload };
+    const oldest = { ...entry('oldest'), error: payload };
+    // Total ~4.5 MiB > 4 MiB persisted limit: newest and middle (~3.0 MiB) must win, oldest evicted.
+    persistHistory([newest, middle, oldest]);
+    expect(loadPersistedHistory().map(item => item.id)).toEqual(['newest', 'middle']);
+
+    // Single 4.2 MiB session entry (> 4 MiB storage cap) is skipped without wiping smaller recent entries.
+    const oversized = { ...entry('oversized'), error: 'y'.repeat(4_300_000) };
+    const recentSmall = entry('recent-small');
+    persistHistory([oversized, recentSmall]);
+    expect(loadPersistedHistory().map(item => item.id)).toEqual(['recent-small']);
+  });
+
   it('快照仅包含提交的当前环境，后续编辑不能更改历史', () => {
     const request = demoWorkspace().requests[0];
     request.environmentConfigs = { other: { query: [], headers: [], bodyType: 'text', body: 'other-secret', timeoutMs: 1 } };

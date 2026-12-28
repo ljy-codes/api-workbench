@@ -1,6 +1,6 @@
 # EnvDock 文档索引
 
-本轮版本为 macOS/main **4.1.0**、Windows **4.1.1**。共享功能与界面已同步，发布构建进行中；[验证摘要](validation/current-release.md) 记录已验证范围与仍缺少的验收。
+本轮版本为 macOS/main **4.2.0**（待 Windows 同步 **4.2.1**）。[验证摘要](validation/current-release.md) 记录已验证范围与仍缺少的验收，[Windows 4.2.1 同步视觉指南](windows-rebuild/windows-4.2.1-sync-guide.md) 提供完整新功能实机截图与逐项对照说明。
 
 ## 使用与发布
 
@@ -25,6 +25,7 @@
 - [界面与交互规格](windows-rebuild/ui-spec.md)
 - [功能与数据规格](windows-rebuild/functional-spec.md)
 - [测试与验收清单](windows-rebuild/acceptance.md)
+- [Windows 4.2.1 同步与多图视觉对照](windows-rebuild/windows-4.2.1-sync-guide.md)
 - [源码基准记录](windows-rebuild/baseline.json)
 
 ## 维护

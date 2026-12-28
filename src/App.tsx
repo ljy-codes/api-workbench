@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { AlertTriangle, Braces, ChevronRight, Columns2, Command, Database, FileJson2, FlaskConical, History, LayoutGrid, Layers3, PanelLeftClose, PanelLeftOpen, Rows2, Save, Settings, Settings2, ShieldCheck, Wrench, X, Zap } from 'lucide-react';
 import { useWorkbench } from './hooks/useWorkbench';
 import { useNativeClose } from './hooks/useNativeClose';
@@ -25,7 +25,7 @@ import { useTemporaryRequests } from './hooks/useTemporaryRequests';
 import { TemporaryRequests } from './components/TemporaryRequests';
 import { CommandPalette } from './components/CommandPalette';
 import { ShortcutsDialog } from './components/ShortcutsDialog';
-import { COMMANDS, COMMAND_PALETTE_SHORTCUT, type CommandDefinition } from './lib/commands';
+import { COMMANDS, COMMAND_PALETTE_SHORTCUT, buildWorkspaceCommands, type CommandDefinition } from './lib/commands';
 import { DEFAULT_PREFERENCES } from './lib/preferences';
 import { APP_VERSION } from './lib/app-info';
 
@@ -147,8 +147,25 @@ export default function App() {
     { page: 'manage' as const, label: '工作区管理', Icon: Settings2 },
   ];
   const hasProjects = model.workspace.projects.length > 0;
-  const openRequest = (id: string) => { model.selectRequest(id); setPage('requests'); };
+  const openRequest = (id: string) => { void model.selectRequest(id); setPage('requests'); };
+  const paletteCommands = useMemo(() => [...COMMANDS, ...buildWorkspaceCommands(model.workspace)], [model.workspace]);
   const executeCommand = (command: CommandDefinition) => {
+    if (command.id.startsWith('request:')) {
+      openRequest(command.id.slice('request:'.length));
+      return;
+    }
+    if (command.id.startsWith('environment:')) {
+      void model.selectEnvironment(command.id.slice('environment:'.length));
+      return;
+    }
+    if (command.id.startsWith('project:')) {
+      void model.selectProject(command.id.slice('project:'.length));
+      return;
+    }
+    if (command.id.startsWith('page:')) {
+      setPage(command.id.slice('page:'.length) as Page);
+      return;
+    }
     switch (command.id) {
       case 'save': void model.save(); break;
       case 'restore-closed-tab': void model.restoreClosedTab().then(restored => { if (restored) setPage('requests'); }); break;
@@ -166,6 +183,13 @@ export default function App() {
   if (isTemporary || !desktop || model.busy || model.loading) disabledCommands.add('save');
   if (!model.canRestoreClosedTab || model.busy || model.loading) disabledCommands.add('restore-closed-tab');
   if (isTemporary) disabledCommands.add('toggle-sidebar');
+  if (model.busy || model.loading) {
+    for (const cmd of paletteCommands) {
+      if (cmd.id.startsWith('request:') || cmd.id.startsWith('environment:') || cmd.id.startsWith('project:')) {
+        disabledCommands.add(cmd.id);
+      }
+    }
+  }
   const backgroundRunning = (model.runningCount ?? Number(model.hasRunning)) > Number(page === 'requests' && !!model.execution?.running)
     || temporary.runningCount > Number(isTemporary && !!temporary.execution?.running);
   const environmentControl = <div className="environment-select"><ColorSelect key={model.project?.id ?? 'none'} label="当前环境" value={model.environment?.id ?? ''} options={[{ value: '', label: '请选择环境' }, ...model.workspace.environments.filter(e => e.projectId === model.project?.id).map(e => ({ value: e.id, label: e.name, color: e.color, isProduction: e.isProduction }))]} onChange={model.selectEnvironment} disabled={!model.project || model.busy || model.loading} fallbackColor={ENVIRONMENT_COLOR} /></div>;
@@ -193,7 +217,7 @@ export default function App() {
         {backgroundRunning && <div className="background-execution" role="status"><span className="status-dot" />其他接口或会话仍有请求执行中，请返回对应接口查看或取消。</div>}
       </div>}
       <div className="workspace-layout" style={{ '--sidebar-width': `${sidebarWidth}px` } as CSSProperties}>
-        <div className="sidebar-container" hidden={sidebarCollapsed || isTemporary}><Sidebar workspace={model.workspace} selectedId={model.selectedId} onSelect={openRequest} onManage={() => setPage('manage')} onCreate={setCreation} disabled={model.busy || model.loading} /></div>
+        <div className="sidebar-container" hidden={sidebarCollapsed || isTemporary}><Sidebar workspace={model.workspace} selectedId={model.selectedId} onSelect={openRequest} onManage={() => setPage('manage')} onCreate={setCreation} onEdit={setCreation} onDuplicate={model.duplicateRequest} onDelete={(kind, id, name) => void model.deleteEntity(kind, id, name)} disabled={model.busy || model.loading} /></div>
         {!sidebarCollapsed && !isTemporary && <ResizeHandle label="侧栏宽度" orientation="vertical" value={sidebarWidth} min={200} max={420} onChange={value => updatePreferences({ sidebarWidth: value })} onReset={() => updatePreferences({ sidebarWidth: DEFAULT_PREFERENCES.sidebarWidth })} disabled={model.busy} />}
         <main className="main-content" aria-busy={!isTemporary && (model.busy || model.loading)}>
           {model.loading && !isTemporary ? <div className="empty-state"><Database size={32} /><h2>正在加载本地工作区</h2></div> : <fieldset className={`workbench-content ${page === 'requests' || isTemporary ? 'request-workspace' : ''}`} disabled={model.busy && !isTemporary}>
@@ -221,7 +245,7 @@ export default function App() {
       busy={model.busy} onClose={closeHistory}
       onRestore={async id => { const restored = await model.restoreHistory(id); if (restored) setPage('requests'); return restored; }}
       onDelete={model.deleteHistory} onClear={() => model.clearHistory(model.project?.id)} /></Suspense>}
-    {commandPaletteOpen && <CommandPalette commands={COMMANDS} disabled={disabledCommands} onExecute={executeCommand} onClose={closeCommandPalette} />}
+    {commandPaletteOpen && <CommandPalette commands={paletteCommands} disabled={disabledCommands} onExecute={executeCommand} onClose={closeCommandPalette} />}
     {shortcutsOpen && <ShortcutsDialog commands={COMMANDS} onClose={() => setShortcutsOpen(false)} />}
     {creation && <EntityEditor model={model} target={creation} onClose={() => setCreation(null)} />}
     {model.confirmation && <ConfirmDialog value={model.confirmation} close={() => model.setConfirmation(null)} />}

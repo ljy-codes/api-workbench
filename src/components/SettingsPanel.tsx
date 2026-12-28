@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowDownUp, CircleDot, Columns2, Database, Download, Monitor, Moon, Palette, PanelLeft, Rows2, Sun } from 'lucide-react';
+import { ArrowDownUp, CircleDot, Columns2, Database, Download, Monitor, Moon, Palette, PanelLeft, RotateCcw, Rows2, Sun } from 'lucide-react';
 import type { Workbench } from '../hooks/useWorkbench';
 import type { Preferences } from '../lib/preferences';
 import { Dialog } from './Dialog';
@@ -43,7 +43,7 @@ export default function SettingsPanel({ model, preferences, updatePreferences, o
           <button className="text-button" onClick={() => updatePreferences({ sidebarWidth: 240, editorHeight: 280, editorWidth: 500, sidebarCollapsed: false, layout: 'stacked' })}>恢复默认布局</button>
         </section>}
         {section === 'exchange' && <ExchangePanel model={model} />}
-        {section === 'data' && <section aria-label="本地存储设置"><div className="eyebrow">LOCAL STORAGE</div><h3>数据留在你的设备</h3><p className="hint">无需账号或云端同步。备份包含已保存的本机工作区。</p><button disabled={model.busy || model.loading} onClick={() => void model.backup()}><Download size={15} />备份已保存工作区</button><DataCleanup model={model} /></section>}
+        {section === 'data' && <section aria-label="本地存储设置"><div className="eyebrow">LOCAL STORAGE</div><h3>数据留在你的设备</h3><p className="hint">无需账号或云端同步。备份包含已保存的本机工作区；恢复前会自动为当前数据库留存一份备份快照。</p><div className="settings-backup-actions"><button disabled={model.busy || model.loading} onClick={() => void model.backup()}><Download size={15} />备份已保存工作区</button>{model.restoreBackup && <button disabled={model.busy || model.loading} onClick={() => void model.restoreBackup()}><RotateCcw size={15} />从备份文件恢复…</button>}</div><DataCleanup model={model} /></section>}
       </div>
     </div>
   </Dialog>;

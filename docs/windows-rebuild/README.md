@@ -1,10 +1,10 @@
 # Windows 平台执行入口
 
-`windows-rebuild/` 路径作为固定规范入口保留。Windows 已从固定 main 源码恢复完整共享工程，并完成 x64 构建、安装与本机启动；当前不再是空分支或“等待重建”。本轮准备 macOS/main **4.1.0**、Windows **4.1.1**，完整原生发布验收仍有缺项，见 [验证摘要](../validation/current-release.md)。
+`windows-rebuild/` 路径作为固定规范入口保留。Windows 已从固定 main 源码恢复完整共享工程；本轮 macOS/main 已推进至 **4.2.0**，Windows 准备按 [4.2.1 同步视觉指南](windows-4.2.1-sync-guide.md) 同步升级至 **4.2.1**。完整原生发布验收仍有缺项，见 [验证摘要](../validation/current-release.md)。
 
 ## 固定来源与边界
 
-已验证共享来源为 `b65714203aaf8a2f8643f1e14a1c9ca65815e713`，对应 Windows 同步提交为 `937e8d84fbcbeee051fe3fada62623f3f6720d69`。4.1.0 产品代码固定于 `00a27d90ccc1a947439053162af267466cf95791`，最终文档派工提交随 Release 记录，详见 [基准文件](baseline.json)；不得把旧 3.x 指纹或浮动分支当作本轮来源。
+已验证 4.2.0 产品代码固定于 `ee7cfe52bb7ec835469593144c34839c4580f48b`（上一轮两端已同步基线为 `b65714203aaf8a2f8643f1e14a1c9ca65815e713` / Windows `1b910be`）。Windows 4.2.1 同步说明与 9 张实机效果图见 [Windows 4.2.1 同步指南](windows-4.2.1-sync-guide.md)，最终文档派工提交随 Release 记录，详见 [基准文件](baseline.json)；不得把旧 3.x 指纹或浮动分支当作本轮来源。
 
 Windows 直接复用主线完整 React/TypeScript/CSS/CodeMirror、Rust/Tauri、SQLite、reqwest/Rustls 与完整锁文件，只适配系统代码。功能、UI、图标、DTO/IPC、迁移、安全限制和错误语义必须一致，不另写 UI、不重画提案、不恢复废弃 Windows 实现、不升级依赖。
 

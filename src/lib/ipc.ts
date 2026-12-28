@@ -29,6 +29,7 @@ export const api = {
   writeInvestigationReport: (content: string) => call<string | null>('write_investigation_report', { content }),
   exportCurl: (input: ExecuteInput) => call<string>('export_curl', { input }),
   backup: () => call<string>('backup_workspace'),
+  restoreBackup: () => call<Workspace | null>('restore_workspace_backup'),
   loadResponse: (requestId: string, environmentId: string) => call<ResponseData | null>('load_response', { requestId, environmentId }),
   saveResponse: (requestId: string, environmentId: string, response: ResponseData) => call<void>('save_response', { requestId, environmentId, response }),
   clearResponse: (requestId: string, environmentId: string) => call<void>('clear_response', { requestId, environmentId }),

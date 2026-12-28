@@ -1,6 +1,6 @@
 # EnvDock macOS 适配
 
-本轮 macOS/main 版本为 **4.1.0**，平台分支为 `mac`。共享界面与功能和 Windows **4.1.1** 同源；当前发布构建、已验证范围与缺项见 [验证摘要](validation/current-release.md)。
+本轮 macOS/main 版本为 **4.2.0**，平台分支为 `mac`。共享界面与功能和 Windows 目标同步版本 **4.2.1** 同源；当前发布构建、已验证范围与缺项见 [验证摘要](validation/current-release.md) 与 [Windows 4.2.1 同步视觉指南](windows-rebuild/windows-4.2.1-sync-guide.md)。
 
 ## 系统实现与数据
 

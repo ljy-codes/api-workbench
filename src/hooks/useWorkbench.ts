@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ExecuteInput, Pair, Preview, RequestDefinition, RequestDiagnostics, RequestHistoryEntry, ResponseData, Workspace } from '../types';
 import type { Confirmation } from '../components/Dialog';
 import { api, desktop } from '../lib/ipc';
-import { demoWorkspace, emptyWorkspace, errorMessage, responseForExecution, uid } from '../lib/workspace';
+import { cascadeDelete, cascadeDeleteSummary, demoWorkspace, duplicateRequest as cloneWorkspaceRequest, emptyWorkspace, errorMessage, responseForExecution, uid, type EntityKind } from '../lib/workspace';
 import { cleanRequestBodies, executionKey, resolveRequest, updateEnvironmentRequest } from '../lib/environment';
 import { unifyServiceAddresses } from '../lib/service-addresses';
 import type { ImportBundle, TransferSelection } from '../lib/transfer';
@@ -434,6 +434,65 @@ export function useWorkbench() {
     const path = await api.backup();
     setNotice(`已备份已保存数据（不含内存草稿）：${path}`);
   }, true);
+  const restoreBackup = async (): Promise<boolean> => {
+    if (running.current.size) {
+      setNotice('仍有请求进行中，请完成或取消后再恢复备份。');
+      return false;
+    }
+    if (!desktop) {
+      setNotice('此功能需要桌面模式；浏览器仅保留内存草稿。');
+      return false;
+    }
+    const warning = dirtyRef.current
+      ? '当前存在未保存修改，恢复备份将丢弃未保存草稿并用所选 SQLite 备份覆盖当前工作区（恢复前会自动生成一份当前库的备份快照）。'
+      : '将用所选 SQLite 备份覆盖当前本地工作区（恢复前会自动在 backups 目录生成一份当前库的备份快照；本机密钥匹配的秘密变量可直接沿用）。';
+    if (!await confirm({ title: '从备份文件恢复工作区？', message: warning, confirmLabel: '选择备份并恢复', danger: dirtyRef.current })) {
+      return false;
+    }
+    return runLocalAction(async () => {
+      const restored = await api.restoreBackup();
+      if (!restored) return;
+      const unified = unifyServiceAddresses(restored);
+      const first = unified.requests.find(r => unified.services.some(s => s.id === r.serviceId && s.projectId === unified.activeProjectId))?.id ?? null;
+      acceptWorkspace(unified, unified !== restored);
+      responseEpoch.current++;
+      invalidatePreview(false);
+      setSaveError('');
+      putExecutions(() => ({}));
+      setLoadVersion(version => version + 1);
+      selectRequestId(first);
+      setOpenTabs(first ? [first] : []);
+      setClosedTabs([]);
+      setNotice('已从备份文件校验并恢复工作区（原数据已自动留存备份快照）。');
+    }, true);
+  };
+  const duplicateRequest = (requestId: string) => {
+    if (lock.current || loading || confirmation) return;
+    const result = cloneWorkspaceRequest(wsRef.current, requestId);
+    if (!result) return;
+    acceptWorkspace(result.workspace, true);
+    selectRequestId(result.clonedId);
+    setOpenTabs(tabs => tabs.includes(result.clonedId) ? tabs : [...tabs, result.clonedId]);
+    if (result.skippedSecrets) {
+      setNotice('已复制接口草稿；原接口级秘密变量未复制密文，请按需重新添加敏感值。');
+    } else {
+      setNotice('已复制接口草稿，可修改后保存。');
+    }
+  };
+  const deleteEntity = async (kind: EntityKind, id: string, name: string) => {
+    if (lock.current || loading || confirmation) return;
+    const labels: Record<EntityKind, string> = { project: '项目', environment: '环境', service: '服务', folder: '目录', request: '接口' };
+    const next = cascadeDelete(wsRef.current, kind, id);
+    const summary = cascadeDeleteSummary(wsRef.current, next);
+    if (await confirm({
+      title: `删除${labels[kind]}「${name}」？`,
+      message: `将关联删除：${summary}。保存后不可恢复；正在进行的请求不会因此自动取消。`,
+      danger: true,
+      confirmLabel: '确认关联删除',
+    })) {
+      mutate(current => cascadeDelete(current, kind, id));
+    }
+  };
   const clearResponse = async () => {
     if (!selectedKey || !selectedId || !environment || running.current.has(selectedKey)) return;
     const key = selectedKey, requestId = selectedId, environmentId = environment.id;
@@ -469,7 +528,7 @@ export function useWorkbench() {
     history, clearHistory, restoreHistory,
     deleteHistory: (id: string) => putHistory(historyRef.current.filter(entry => entry.id !== id)),
     confirmation, setConfirmation, confirm, mutate, updateRequest, save, execute, cancel, preview, previewContext, previewStale, load, clearResponse, cleanData,
-    openTabs, closeTab, closeTabs, closeAllTabs, copyCurl: () => execute(false, true), importProjectText, importCurlText, readProject, writeProject, readTransferFile, importSelected, applyOpenApi, writeSelected, pickFile, backup,
+    openTabs, closeTab, closeTabs, closeAllTabs, copyCurl: () => execute(false, true), importProjectText, importCurlText, readProject, writeProject, readTransferFile, importSelected, applyOpenApi, writeSelected, pickFile, backup, restoreBackup, duplicateRequest, deleteEntity,
     closedTabs: availableClosedTabs, canRestoreClosedTab: !!project?.id && availableClosedTabs.some(entry => entry.projectId === project.id), restoreClosedTab,
     hasRunning, runningCount,
     execution: selectedKey ? executions[selectedKey] : undefined,

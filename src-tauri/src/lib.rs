@@ -351,6 +351,32 @@ async fn backup_workspace(state: State<'_, AppState>) -> Result<String, String> 
     .map_err(|_| "备份工作区任务失败")?
 }
 
+#[tauri::command]
+async fn restore_workspace_backup(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<Workspace>, String> {
+    let store = state.store.clone();
+    let backups_dir = state.data_dir.join("backups");
+    tokio::task::spawn_blocking(move || {
+        let mut picker = app
+            .dialog()
+            .file()
+            .set_title("选择要恢复的工作区备份")
+            .add_filter("SQLite 备份", &["sqlite", "db"]);
+        if backups_dir.is_dir() {
+            picker = picker.set_directory(backups_dir);
+        }
+        let Some(selected) = picker.blocking_pick_file() else {
+            return Ok(None);
+        };
+        let path = selected.into_path().map_err(|_| "仅支持本机文件路径")?;
+        store.restore_backup(&path).map(Some)
+    })
+    .await
+    .map_err(|_| "恢复工作区备份任务失败")?
+}
+
 fn data_directory(app: &tauri::App) -> Result<PathBuf, Box<dyn std::error::Error>> {
     if cfg!(feature = "portable") {
         let exe = std::env::current_exe()?;
@@ -382,7 +408,10 @@ fn build_main_window(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Err
         .build();
 
     let primary_error = match primary_result {
-        Ok(_) => return Ok(()),
+        Ok(_) => {
+            cleanup_stale_webview_recoveries(&local_data_dir);
+            return Ok(());
+        }
         Err(error) => error,
     };
     let timestamp = SystemTime::now()
@@ -412,6 +441,28 @@ fn build_main_window(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Err
             )
             .into()
         })
+}
+
+fn cleanup_stale_webview_recoveries(local_data_dir: &std::path::Path) {
+    let Ok(entries) = std::fs::read_dir(local_data_dir) else {
+        return;
+    };
+    let active_prefix = format!("EBWebView-recovery-{}-", std::process::id());
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Some(name) = path.file_name().and_then(|value| value.to_str()) else {
+            continue;
+        };
+        if !name.starts_with("EBWebView-recovery-") || name.starts_with(&active_prefix) {
+            continue;
+        }
+        let Ok(metadata) = std::fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if metadata.is_dir() && !metadata.file_type().is_symlink() {
+            let _ = std::fs::remove_dir_all(&path);
+        }
+    }
 }
 
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
@@ -470,7 +521,8 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             write_project_file,
             write_investigation_report,
             export_curl,
-            backup_workspace
+            backup_workspace,
+            restore_workspace_backup
         ])
         .run(tauri::generate_context!())
         .map_err(|error| format!("EnvDock 启动失败：{error}").into())

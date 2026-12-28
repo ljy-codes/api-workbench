@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { ChevronDown, X } from 'lucide-react';
 import type { Workbench } from '../hooks/useWorkbench';
 
@@ -11,6 +11,14 @@ export function RequestTabs({ model }: { model: Workbench }) {
   });
   const requestById = (id: string) => requests.find(request => request.id === id);
   const closeMenu = () => setMenu(null);
+
+  useLayoutEffect(() => {
+    if (!menu || !menuRef.current) return;
+    const element = menuRef.current;
+    const rect = element.getBoundingClientRect();
+    element.style.left = `${Math.max(8, Math.min(menu.x, window.innerWidth - rect.width - 8))}px`;
+    element.style.top = `${Math.max(8, Math.min(menu.y, window.innerHeight - rect.height - 8))}px`;
+  }, [menu]);
 
   useEffect(() => {
     if (!menu) return;

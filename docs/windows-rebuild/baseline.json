@@ -1,25 +1,26 @@
 {
   "schemaVersion": 2,
-  "status": "release-preparation-native-acceptance-incomplete",
-  "macosVersion": "4.1.0",
-  "windowsVersion": "4.1.1",
-  "productCodeMainCommit": "00a27d90ccc1a947439053162af267466cf95791",
-  "validatedSharedImplementationCommit": "b65714203aaf8a2f8643f1e14a1c9ca65815e713",
-  "validatedWindowsSyncCommit": "937e8d84fbcbeee051fe3fada62623f3f6720d69",
-  "uiImplementationCommit": "94b1f6868914f94ed01c9af7e45aa8b331b1350b",
-  "executionBaseline": "Use the full final main handoff SHA recorded with the release. productCodeMainCommit pins product code before the documentation-only release handoff commit; it does not claim that commit as its own SHA.",
+  "status": "macos-4.2.0-verified-awaiting-windows-4.2.1-sync",
+  "macosVersion": "4.2.0",
+  "windowsVersion": "4.2.1",
+  "productCodeMainCommit": "ee7cfe52bb7ec835469593144c34839c4580f48b",
+  "previousValidatedSharedCommit": "b65714203aaf8a2f8643f1e14a1c9ca65815e713",
+  "previousValidatedWindowsCommit": "1b910be0b10fb17822e489d3efeeed99db3f1289",
+  "uiImplementationCommit": "ee7cfe52bb7ec835469593144c34839c4580f48b",
+  "windowsSyncGuide": "windows-4.2.1-sync-guide.md",
+  "executionBaseline": "Use the full final main handoff SHA recorded with the v4.2.0 release. productCodeMainCommit pins all 4.2.0 product code, tests, specs, and visual screenshots before the documentation-only release handoff commit.",
   "thirdPartyDependencies": "Unchanged; only application version entries differ between platforms.",
   "tags": {
-    "macos": "v4.1.0-mac-旗舰版",
-    "windows": "v4.1.1-windows-旗舰版"
+    "macos": "v4.2.0-mac-旗舰版",
+    "windows": "v4.2.1-windows-旗舰版"
   },
   "validationRecord": "../validation/current-release.md",
   "limitations": [
-    "New 4.1.0 and 4.1.1 installers require final build, version and artifact verification.",
-    "Windows 10 and Windows 100%/125%/150% DPI remain unverified; current native checks used 200%.",
+    "Windows 4.2.1 synchronization and NSIS installer rebuild from the 4.2.0 main commit are pending (follow docs/windows-rebuild/windows-4.2.1-sync-guide.md).",
+    "Windows 10 and Windows 100%/125%/150% DPI remain unverified; previous 4.1.1 native checks used 200%.",
     "Strict paired platform geometry, native dynamic send/cancel and system theme changes remain unverified.",
     "Windows Git-dependent checker regression is blocked in the Windows environment.",
-    "Windows in-place upgrade and complete uninstall/purge acceptance remain incomplete.",
+    "Windows complete uninstall/purge acceptance across all historical upgrade paths remains incomplete.",
     "Apple Silicon native startup and quantitative performance acceptance remain incomplete.",
     "macOS Developer ID/notarization and Windows Authenticode signatures are not provided."
   ]

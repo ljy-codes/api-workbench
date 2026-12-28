@@ -1,67 +1,57 @@
 # 当前版本验证摘要
 
-状态：**两端新版本本机升级与启动核对通过，提供预发布；完整原生发布验收仍为 BLOCKED**。版本为 macOS/main **4.1.0**、Windows **4.1.1**。两端安装包均从固定源码重新构建，保留原应用标识和数据目录；既有4.0.0功能回归与本轮新包核验分别记录。
+状态：**macOS 4.2.0 新版本已完成全量测试、重新构建、本机升级启动与原数据读回核对，提供预发布；Windows 待按固定 4.2.0 主线基线同步升级至 4.2.1，完整跨平台原生发布验收仍为 BLOCKED**。
 
 ## 固定源码
 
 | 项目 | 完整 SHA |
 | --- | --- |
-| 界面与默认折叠实现 | `94b1f6868914f94ed01c9af7e45aa8b331b1350b` |
-| 已同步共享主线与 Mac | `b65714203aaf8a2f8643f1e14a1c9ca65815e713` |
-| 已同步 Windows | `937e8d84fbcbeee051fe3fada62623f3f6720d69` |
-| 4.1.0 产品代码 | `00a27d90ccc1a947439053162af267466cf95791` |
-| 4.1.1 平台版本代码 | `59d3e1ed2c0e4cbf08cae122cfef3d9ed71bb016` |
-| 清理文档后的 main / mac 构建来源 | `c535f68bae7d13d87faeac6879b91624ad16777a` |
-| 清理文档后的 Windows 构建来源 | `c3f685e9b452a093559d19986130316f566d5b4a` |
+| 4.2.0 产品代码、测试与视觉对照截图（main / mac） | `ee7cfe52bb7ec835469593144c34839c4580f48b` |
+| 上一轮 4.1.0 main / mac 发布提交 | `afe6f2c59877833437c08a8d43c72896eb277156` |
+| 上一轮 4.1.1 Windows 已发布同步提交 | `1b910be0b10fb17822e489d3efeeed99db3f1289` |
 
-4.1.0 产品代码提交仅更新应用自身版本字段及随版本读取的测试，不改变第三方依赖。最终 main 派工提交可在该提交之上补文档，不改变产品文件；其完整 SHA 随 Release 记录，避免文档自引用。
+`ee7cfe52bb7ec835469593144c34839c4580f48b` 包含全部 4.2.0 共享前端、Rust 存储优化、新增 `restore_workspace_backup` 命令、macOS 钥匙串内存缓存与工具链改进、9 张 `1000×700` 合成数据效果图及自动化测试；第三方依赖及锁定解析结果保持不变。最终 main/mac 标签提交仅在本提交之上补齐本验证摘要与 `baseline.json`，不改动任何产品源码。
 
-原本的源码候选已整批合入 `main`/`mac`，Windows 取得相同完整工程。共享前端、Rust、品牌、IPC、第三方依赖与锁文件一致性检查退出码 0；检查器回归 9/9 通过。候选尚未同步时的一致性失败已解决，未放宽比较算法、适配白名单或删除测试。平台版本字段允许按规则不同。
+Windows 执行端请直接按 [Windows 4.2.1 同步实施与视觉对照指南](../windows-rebuild/windows-4.2.1-sync-guide.md) 从本轮 `main` 提交整批同步构建 **4.2.1**。在 Windows 完成 4.2.1 同步前，`check-platform-parity.mjs --targets mac,windows` 对 `mac` 通过、对尚未同步的 `windows`（`4.1.1`）如实报告待同步差异，不放宽检查器。
 
-## 已有验证范围
-
-2026-12-13，基于上述 4.0.0 共享实现完成：
+## 4.2.0 本轮新增与优化核验（2026-12-27）
 
 | 范围 | 实际结果 |
 | --- | --- |
-| 两端前端 | 各 80 文件 / 1157 项通过；生产前端构建通过 |
-| 主题 / 打包 | 主题 14 项、打包契约 16 项通过 |
-| macOS Rust | 156 单元 + 2 工作流通过；原有 1 项真实登录钥匙串测试保持 ignored |
-| Windows Rust | 176 单元 + 2 工作流通过，0 ignored |
-| macOS 原生 | Intel 应用与 DMG 构建、安装、启动通过；三主题 1000×700 工作台/设置、默认折叠、搜索恢复、窗口操作及关闭保护完成限定复核 |
-| Windows 原生 | x64 release / NSIS 构建、标准用户安装与启动通过；200% 缩放下默认折叠、搜索恢复、一键收起、最大化/最小化/还原完成限定复核；三主题 1000×700 与 1440×940 逻辑客户区截图完成 |
-| 原数据读取 | 两端保留应用标识与数据目录，本机启动读回及完整性检查通过；数据与偏好已备份，不将业务数据作为公开 fixture |
+| 版本与依赖契约 | macOS/main `4.2.0`，五处应用版本元数据一致（`npm run check:version` 退出 0）；打包与品牌契约 16/16 通过，一致性检查器回归 9/9 通过；第三方锁定依赖不变 |
+| 前端全量单元与集成 | 81 个测试文件 / **1166 项测试全部通过**（新增 `Optimizations.test.tsx` 等覆盖历史落盘预算裁剪、只读响应折叠复用与免注释重扫、侧栏定位/右键操作、批量编辑、内联补全、路径参数提取、命令面板动态跳转、工作区筛选）；`tsc -b && vite build` 生产构建退出 0 |
+| macOS Rust 引擎与存储 | **159 项单元测试 + 2 项集成工作流全部通过**，0 failed（原有 1 项真实登录钥匙串测试保持 ignored）；覆盖 SQLite 配置表局部完整性校验、`request_pair` 批量读取去 N+1、`prepare_cached` 写入、`restore_backup` 只读预检与安全快照回滚、孤儿 `EBWebView-recovery-*` 清理、钥匙串 32 字节密钥校验 |
+| macOS 原生构建与签名 | Intel x64 `EnvDock.app` 与 `EnvDock_4.2.0_x64.dmg` 锁定构建退出 0；`codesign --verify --deep --strict` 验证通过，保留 `local.apiworkbench.desktop` 标识与 B「双舱桥」ICNS 图标 |
+| macOS 本机升级与数据读回 | 升级前完整备份 `~/Library/Application Support/local.apiworkbench.desktop`；4.1.0 → 4.2.0 覆盖安装 `/Applications/EnvDock.app` 并启动成功，SQLite `quick_check=ok`，`revision` 及全部业务表/缓存表行数与升级前 100% 一致，未调用任何业务接口 |
 
-工具链记录为 Node 22.24.x、Rust 1.99.1，使用现有锁文件。macOS 使用 Intel macOS 13.7.8；Windows 的已测窗口 DPI 为 192（200%），WebView2 为 159.0.4402.55。仅使用隔离合成数据与 `127.0.0.1` 做请求测试；本机切换未调用业务接口。
+| 预发布安装包 | 大小 | SHA-256 |
+| --- | --- | --- |
+| `EnvDock_4.2.0_x64.dmg` | `6,455,208` 字节 | `9ee15067f0da2b5b80ad8748af88041a00d237a56f81d7e47b854c6f2824e658` |
+| `EnvDock_4.1.1_x64-setup.exe`（上一轮 Windows 包，待同步 4.2.1） | — | `6458e12b950e11c7be5a22e22d2923316b78a09a4946fafcae1b9bf469a3dbfc` |
 
-## 本轮新版本核验
+安装包不包含工作区、响应缓存、业务截图或凭据；项目 MIT 及第三方许可随发布提供。Mac 为 Intel ad-hoc 签名、未公证。
 
-| 范围 | 实际结果 |
+## 4.2.0 合成数据视觉对照预览（供 Windows 4.2.1 同步验收）
+
+完整分步说明见 [Windows 4.2.1 同步实施与视觉对照指南](../windows-rebuild/windows-4.2.1-sync-guide.md)：
+
+| 场景 | 合成数据实机截图（`1000×700`） |
 | --- | --- |
-| 版本与依赖 | main/mac4.1.0、Windows4.1.1，五处应用版本元数据一致；只改变根应用版本，第三方依赖和锁定解析结果不变 |
-| Mac版本相关回归 | Node22.24.0下App/主题相关3文件39项通过，版本校验、TypeScript/Vite及原标识app/DMG构建退出0 |
-| Mac安装与读取 | 原应用标识4.1.0已安装启动，4服务默认收起，数据库完整性、revision和全部表数量与升级前一致 |
-| Windows构建与升级 | 固定281文件源码哈希无差异；版本校验、原x86安装器主题、release/NSIS锁定构建均退出0；普通用户4.0.0→4.1.1原位升级与正式路径启动通过 |
-| Windows原数据与UI | 数据完整性、schema、revision及全部表数量与本次备份一致；4服务默认收起，窗口最大化/最小化/还原正常，主题只读查看未修改 |
-| 安装文件来源 | NSIS仅将首个Tauri UNK标记改为NSS；对安装文件完整字节的正/逆标记转换均与本轮release源一致 |
-| 偏好检查范围 | 未执行改变主题或重置布局的操作。升级前已备份完整WebView目录；自动启动后缓存/日志会变化，不宣称运行中的profile全文件字节不变 |
-
-| 预发布安装包 | SHA-256 |
-| --- | --- |
-| `EnvDock_4.1.0_x64.dmg` | `cd18900171e745358fe34975b8fe9c211ba16cb20576c0b9f8232017f84ed7ce` |
-| `EnvDock_4.1.1_x64-setup.exe` | `6458e12b950e11c7be5a22e22d2923316b78a09a4946fafcae1b9bf469a3dbfc` |
-
-两份安装包均不包含工作区、响应缓存、业务截图或凭据；项目及第三方许可随发布提供。Mac为Intel ad-hoc签名、未公证，Windows EXE未做Authenticode签名。
+| 侧栏定位当前接口 & 节点五项右键菜单 | ![侧栏定位与右键菜单](screenshots/v4.2.0/01-sidebar-locate-context-menu.png) |
+| 路径查询参数一键提取 & `{{变量}}` 内联补全 | ![路径参数提取与变量补全](screenshots/v4.2.0/02-url-query-extract-variable-complete.png) |
+| Headers 多行文本批量编辑（Bulk Edit） | ![Headers 批量编辑](screenshots/v4.2.0/03-headers-bulk-edit.png) |
+| 请求头名称常用标准 Header 内联补全 | ![Header 名称补全](screenshots/v4.2.0/04-headers-name-autocomplete.png) |
+| 命令面板（`Cmd/Ctrl+Shift+P`）动态搜索跳转 | ![命令面板动态跳转](screenshots/v4.2.0/05-command-palette-jump.png) |
+| 工作区管理实时筛选与复制接口 | ![工作区管理筛选](screenshots/v4.2.0/06-workspace-manager-filter.png) ![工作区管理复制接口](screenshots/v4.2.0/07-workspace-manager-clone.png) |
+| 浅色主题 & 设置页「从备份文件恢复…」 | ![浅色主题与备份恢复](screenshots/v4.2.0/08-light-theme-settings-backup-restore.png) |
+| 石墨黑主题工作台与 JSON 正文编辑 | ![石墨黑主题工作台](screenshots/v4.2.0/09-graphite-theme-workbench.png) |
 
 ## 仍缺少的验收
 
+- **Windows 4.2.1 同步构建与本机升级验收**：待在 Windows 构建机从本轮 `main` 固定 SHA 同步生成 `EnvDock_4.2.1_x64-setup.exe` 并核验上述新功能与 `restore_workspace_backup` DPAPI 兼容。
 - Windows 10 22H2、Windows 100% / 125% / 150% DPI，不能以 200% 结果替代。
-- 固定偏好下严格跨平台几何一致性；已有成对截图，观察到的侧栏宽度差异尚未完成定位与结论。
-- 两端原生动态发送/取消及跟随系统主题变化。macOS 1440×940 截图已完成，受物理屏幕高度限制，该尺寸完整屏内操作未完成。
-- Windows Git 依赖检查器在 Windows 环境的回归仍受阻；主线执行的共享一致性与检查器回归不能替代该环境检查。
-- Windows完整卸载/保留数据/显式清理全链及其他历史版本升级路径。本轮已单独验证4.0.0→4.1.1原位升级；先前4.0.0切换为安装后接回保留数据，二者不混称。
+- 固定偏好下严格跨平台几何一致性、两端原生动态发送/取消及跟随系统主题变化。
+- Windows Git 依赖检查器在 Windows 环境的回归仍受阻；Windows 完整卸载/保留数据/显式清理全链及其他历史版本升级路径仍需补齐。
 - Apple Silicon 真机启动、完整性能定量基准；macOS Developer ID 签名/公证与 Windows Authenticode 签名尚无。
 
-[验收清单](../windows-rebuild/acceptance.md) 的必需项全部保留。上述缺项未被改成 PASS；本机安装成功与源码一致性通过不表示全部发布门禁通过。提供预发布包时须保留这些限制，不能声明完整验收完成。
-
-公开摘要只记录合成测试与必要结论，原始本机日志、业务截图、用户数据与备份保留在本机证据目录，不纳入仓库或安装包。
+[验收清单](../windows-rebuild/acceptance.md) 的必需项全部保留。上述缺项未被改成 PASS；提供预发布包时须保留这些限制，不能声明完整跨平台验收完成。

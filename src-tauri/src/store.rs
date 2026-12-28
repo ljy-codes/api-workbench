@@ -114,6 +114,108 @@ impl Store {
         Ok(path)
     }
 
+    /// Validate a standalone SQLite backup (v1..=v3), create a safety pre-restore
+    /// backup of the active database, and atomically restore pages + upgrade if needed.
+    pub fn restore_backup(&self, source_path: &Path) -> Result<Workspace, String> {
+        let source_path =
+            std::path::absolute(source_path).map_err(|_| "无法确定备份文件路径".to_string())?;
+        if source_path == self.path {
+            return Err("不能将当前正在使用的数据库文件选作恢复来源".to_string());
+        }
+        let extension = source_path
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .unwrap_or("");
+        if !extension.eq_ignore_ascii_case("sqlite") && !extension.eq_ignore_ascii_case("db") {
+            return Err("备份文件扩展名必须为 .sqlite 或 .db".to_string());
+        }
+        let metadata = std::fs::symlink_metadata(&source_path)
+            .map_err(|_| "无法访问所选备份文件".to_string())?;
+        if !metadata.is_file() || metadata.file_type().is_symlink() {
+            return Err("备份文件必须为普通文件，不能是目录或符号链接".to_string());
+        }
+        if metadata.len() > 128 * 1024 * 1024 {
+            return Err("备份文件超过 128 MiB 上限，已拒绝恢复".to_string());
+        }
+
+        // Validate source completely in read-only mode before touching live data.
+        let mut source =
+            Connection::open_with_flags(&source_path, OpenFlags::SQLITE_OPEN_READ_ONLY)
+                .map_err(|_| "无法打开备份数据库，请确认文件为有效的 SQLite 备份".to_string())?;
+        source
+            .busy_timeout(Duration::from_secs(2))
+            .map_err(db_error)?;
+        let source_version = {
+            let source_tx = source.transaction().map_err(db_error)?;
+            let has_migrations: bool = source_tx
+                .query_row(
+                    "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_migration')",
+                    [],
+                    |r| r.get(0),
+                )
+                .map_err(db_error)?;
+            if !has_migrations {
+                return Err("所选文件不是有效的 EnvDock 工作区备份".to_string());
+            }
+            let (count, version): (i64, Option<i64>) = source_tx
+                .query_row(
+                    "SELECT count(*), max(version) FROM schema_migration",
+                    [],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .map_err(db_error)?;
+            if count != 1 || !matches!(version, Some(1..=3)) {
+                return Err("不支持此备份的数据库 schema 版本，已停止恢复".to_string());
+            }
+            validate_integrity(&source_tx)?;
+            if version == Some(3) {
+                read_workspace(&source_tx, false)?;
+            }
+            version.unwrap_or(3)
+        };
+
+        let mut connection = self.lock()?;
+        {
+            let pre_tx = connection.transaction().map_err(db_error)?;
+            validate_integrity(&pre_tx)?;
+            let _ = backup_connection(&pre_tx, &self.path)?;
+            pre_tx.commit().map_err(db_error)?;
+        }
+
+        connection
+            .execute_batch("PRAGMA foreign_keys=OFF;")
+            .map_err(db_error)?;
+        let copy_result = (|| -> Result<Workspace, String> {
+            {
+                let backup = rusqlite::backup::Backup::new(&source, &mut connection)
+                    .map_err(db_error)?;
+                if backup.step(-1).map_err(db_error)? != rusqlite::backup::StepResult::Done {
+                    return Err("备份恢复未完成：目标数据库正忙，请稍后重试".to_string());
+                }
+            }
+            connection
+                .execute_batch(
+                    "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA secure_delete=ON;",
+                )
+                .map_err(db_error)?;
+            let tx = connection
+                .transaction_with_behavior(TransactionBehavior::Immediate)
+                .map_err(db_error)?;
+            if source_version == 1 {
+                tx.execute_batch(V2_SCHEMA).map_err(db_error)?;
+            }
+            if matches!(source_version, 1 | 2) {
+                tx.execute_batch(V3_SCHEMA).map_err(db_error)?;
+            }
+            validate_integrity(&tx)?;
+            let restored = read_workspace(&tx, false)?;
+            tx.commit().map_err(db_error)?;
+            Ok(restored)
+        })();
+        let _ = connection.execute_batch("PRAGMA foreign_keys=ON;");
+        copy_result
+    }
+
     fn lock(&self) -> Result<MutexGuard<'_, Connection>, String> {
         self.connection
             .lock()
@@ -137,7 +239,7 @@ impl Store {
     pub fn load_for_request(&self, input: &ExecuteInput) -> Result<Workspace, String> {
         let mut connection = self.lock()?;
         let tx = connection.transaction().map_err(db_error)?;
-        validate_integrity(&tx)?;
+        validate_config_integrity(&tx)?;
         let mut workspace = read_workspace(&tx, false)?;
         // Resolve ownership/priorities first. Header-name secrets may be needed
         // to determine which service values are actually overridden. Cache only
@@ -166,7 +268,7 @@ impl Store {
     fn load_snapshot(&self, decrypt: bool) -> Result<Workspace, String> {
         let mut connection = self.lock()?;
         let tx = connection.transaction().map_err(db_error)?;
-        validate_integrity(&tx)?;
+        validate_config_integrity(&tx)?;
         let workspace = read_workspace(&tx, decrypt)?;
         tx.commit().map_err(db_error)?;
         Ok(workspace)
@@ -185,7 +287,7 @@ impl Store {
             .map_err(db_error)?;
         // Never repair an externally damaged graph via full replacement: a
         // previously loaded UI DTO may already have omitted its orphaned rows.
-        validate_integrity(&tx)?;
+        validate_config_integrity(&tx)?;
         // SQL JSON checks cover syntax/container type, not DTO shape or credential
         // policy. Reject external damage before reserving a revision/deleting it.
         // Masked read only: even broken unrelated DPAPI bytes remain untouched.
@@ -256,7 +358,7 @@ impl Store {
         .map_err(db_error)?;
         // Read back before commit so the returned DTO is precisely this revision
         // and any read/constraint/serialization error still rolls back all writes.
-        validate_integrity(&tx)?;
+        validate_config_integrity(&tx)?;
         let result = read_workspace(&tx, false)?;
         tx.commit().map_err(db_error)?;
         Ok(result)
@@ -725,17 +827,53 @@ fn decrypt_variable(connection: &Connection, variable: &mut Variable) -> Result<
     Ok(())
 }
 
+const CONFIG_TABLES: &[&str] = &[
+    "schema_migration",
+    "workspace_state",
+    "project",
+    "project_state",
+    "environment",
+    "service",
+    "service_environment",
+    "folder",
+    "request",
+    "request_pair",
+    "variable_scope",
+    "variable",
+    "secret",
+];
+
+fn damaged_message() -> String {
+    "SQLite 数据完整性校验失败，已停止读取或保存；请保留原库并从一致性备份恢复".to_string()
+}
+
 /// Caller must already hold a read/write transaction so validation and subsequent
-/// reads/writes see one SQLite snapshot. No repair, deletion, or DPAPI operation.
+/// reads/writes see one SQLite snapshot. Full check includes response_cache pages.
 fn validate_integrity(connection: &Connection) -> Result<(), String> {
-    let damaged =
-        || "SQLite 数据完整性校验失败，已停止读取或保存；请保留原库并从一致性备份恢复".to_string();
     let check: String = connection
         .query_row("PRAGMA quick_check(1)", [], |r| r.get(0))
         .map_err(db_error)?;
     if check != "ok" {
-        return Err(damaged());
+        return Err(damaged_message());
     }
+    validate_graph_integrity(connection)
+}
+
+/// Hot-path config check: verifies every configuration table B-tree, index, and
+/// CHECK constraint without scanning up to 64 MiB of encrypted response_cache blobs.
+fn validate_config_integrity(connection: &Connection) -> Result<(), String> {
+    for table in CONFIG_TABLES {
+        let check: String = connection
+            .query_row(&format!("PRAGMA quick_check({table})"), [], |r| r.get(0))
+            .map_err(db_error)?;
+        if check != "ok" {
+            return Err(damaged_message());
+        }
+    }
+    validate_graph_integrity(connection)
+}
+
+fn validate_graph_integrity(connection: &Connection) -> Result<(), String> {
     let broken_foreign_key: bool = connection
         .query_row(
             "SELECT EXISTS(SELECT 1 FROM pragma_foreign_key_check)",
@@ -757,7 +895,7 @@ fn validate_integrity(connection: &Connection) -> Result<(), String> {
         )
         .map_err(db_error)?;
     if broken_foreign_key || missing_state {
-        return Err(damaged());
+        return Err(damaged_message());
     }
     // Existing cycles are not reported by foreign_key_check/quick_check and may
     // have been written with a disabled/dropped trigger. Iterative O(n), no
@@ -777,7 +915,7 @@ fn validate_integrity(connection: &Connection) -> Result<(), String> {
                 break;
             }
             if !chain.insert(id) {
-                return Err(damaged());
+                return Err(damaged_message());
             }
             current = folders.get(id).and_then(|parent| parent.as_deref());
         }
@@ -791,26 +929,38 @@ fn read_rows<T>(
     sql: &str,
     map: impl FnMut(&rusqlite::Row<'_>) -> rusqlite::Result<T>,
 ) -> Result<Vec<T>, String> {
-    let mut statement = connection.prepare(sql).map_err(db_error)?;
+    let mut statement = connection.prepare_cached(sql).map_err(db_error)?;
     let rows = statement.query_map([], map).map_err(db_error)?;
     rows.collect::<rusqlite::Result<Vec<_>>>().map_err(db_error)
 }
 
-fn read_pairs(connection: &Connection, request_id: &str, kind: &str) -> Result<Vec<Pair>, String> {
-    let mut statement = connection.prepare(
-        "SELECT id,key,value,enabled FROM request_pair WHERE request_id=?1 AND kind=?2 ORDER BY position"
-    ).map_err(db_error)?;
-    let rows = statement
-        .query_map(params![request_id, kind], |r| {
-            Ok(Pair {
-                id: r.get(0)?,
-                key: r.get(1)?,
-                value: r.get(2)?,
-                enabled: r.get(3)?,
-            })
-        })
+fn read_all_pairs(
+    connection: &Connection,
+) -> Result<HashMap<String, (Vec<Pair>, Vec<Pair>)>, String> {
+    let mut statement = connection
+        .prepare_cached(
+            "SELECT request_id,kind,id,key,value,enabled FROM request_pair ORDER BY request_id,kind,position",
+        )
         .map_err(db_error)?;
-    rows.collect::<rusqlite::Result<Vec<_>>>().map_err(db_error)
+    let mut rows = statement.query([]).map_err(db_error)?;
+    let mut grouped: HashMap<String, (Vec<Pair>, Vec<Pair>)> = HashMap::new();
+    while let Some(row) = rows.next().map_err(db_error)? {
+        let request_id: String = row.get(0).map_err(db_error)?;
+        let kind: String = row.get(1).map_err(db_error)?;
+        let pair = Pair {
+            id: row.get(2).map_err(db_error)?,
+            key: row.get(3).map_err(db_error)?,
+            value: row.get(4).map_err(db_error)?,
+            enabled: row.get(5).map_err(db_error)?,
+        };
+        let entry = grouped.entry(request_id).or_default();
+        if kind == "query" {
+            entry.0.push(pair);
+        } else {
+            entry.1.push(pair);
+        }
+    }
+    Ok(grouped)
 }
 
 fn json_column<T: serde::de::DeserializeOwned>(
@@ -895,9 +1045,12 @@ fn read_workspace(connection: &Connection, decrypt: bool) -> Result<Workspace, S
             auth:json_column(r, 9)?, form:json_column(r, 10)?,
             environment_configs:json_column(r, 11)?,
         }))?;
+    let mut all_pairs = read_all_pairs(connection)?;
     for request in &mut requests {
-        request.query = read_pairs(connection, &request.id, "query")?;
-        request.headers = read_pairs(connection, &request.id, "header")?;
+        if let Some((query, headers)) = all_pairs.remove(&request.id) {
+            request.query = query;
+            request.headers = headers;
+        }
     }
     let variables = read_rows(
         connection,
@@ -1010,67 +1163,132 @@ fn write_workspace(
         .iter()
         .map(|service| (service.id.as_str(), service.project_id.as_str()))
         .collect();
-    for (index, request) in workspace.requests.iter().enumerate() {
-        let project_id = service_projects
-            .get(request.service_id.as_str())
-            .ok_or_else(|| "接口引用的服务不存在".to_string())?;
-        let timeout = i64::try_from(request.timeout_ms)
-            .map_err(|_| "接口超时超出 SQLite 支持范围".to_string())?;
-        connection.execute(
-            "INSERT INTO request(id,project_id,service_id,folder_id,name,method,path,body_type,body,timeout_ms,position,auth,form,environment_configs)
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)",
-            params![request.id, project_id, request.service_id, request.folder_id, request.name,
-                request.method, request.path, request.body_type, request.body, timeout, position(index)?,
-                json_value(&request.auth)?, json_value(&request.form)?, json_value(&request.environment_configs)?],
-        ).map_err(db_error)?;
-        for (kind, pairs) in [("query", &request.query), ("header", &request.headers)] {
-            for (pair_index, pair) in pairs.iter().enumerate() {
-                connection.execute(
-                    "INSERT INTO request_pair(request_id,kind,id,key,value,enabled,position) VALUES (?1,?2,?3,?4,?5,?6,?7)",
-                    params![request.id, kind, pair.id, pair.key, pair.value, pair.enabled, position(pair_index)?],
-                ).map_err(db_error)?;
+    {
+        let mut insert_request = connection
+            .prepare_cached(
+                "INSERT INTO request(id,project_id,service_id,folder_id,name,method,path,body_type,body,timeout_ms,position,auth,form,environment_configs)
+                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)",
+            )
+            .map_err(db_error)?;
+        let mut insert_pair = connection
+            .prepare_cached(
+                "INSERT INTO request_pair(request_id,kind,id,key,value,enabled,position) VALUES (?1,?2,?3,?4,?5,?6,?7)",
+            )
+            .map_err(db_error)?;
+        for (index, request) in workspace.requests.iter().enumerate() {
+            let project_id = service_projects
+                .get(request.service_id.as_str())
+                .ok_or_else(|| "接口引用的服务不存在".to_string())?;
+            let timeout = i64::try_from(request.timeout_ms)
+                .map_err(|_| "接口超时超出 SQLite 支持范围".to_string())?;
+            insert_request
+                .execute(params![
+                    request.id,
+                    project_id,
+                    request.service_id,
+                    request.folder_id,
+                    request.name,
+                    request.method,
+                    request.path,
+                    request.body_type,
+                    request.body,
+                    timeout,
+                    position(index)?,
+                    json_value(&request.auth)?,
+                    json_value(&request.form)?,
+                    json_value(&request.environment_configs)?
+                ])
+                .map_err(db_error)?;
+            for (kind, pairs) in [("query", &request.query), ("header", &request.headers)] {
+                for (pair_index, pair) in pairs.iter().enumerate() {
+                    insert_pair
+                        .execute(params![
+                            request.id,
+                            kind,
+                            pair.id,
+                            pair.key,
+                            pair.value,
+                            pair.enabled,
+                            position(pair_index)?
+                        ])
+                        .map_err(db_error)?;
+                }
             }
         }
     }
-    for (index, variable) in workspace.variables.iter().enumerate() {
-        let mut owners: [Option<&str>; 5] = [None; 5];
-        let owner_index = match variable.scope.as_str() {
-            "project" => 0,
-            "service" => 1,
-            "environment" => 2,
-            "binding" => 3,
-            "request" => 4,
-            _ => return Err("变量 scope 无效".to_string()),
-        };
-        owners[owner_index] = Some(&variable.owner_id);
-        connection.execute(
-            "INSERT INTO variable_scope(project_id,kind,owner_id,project_owner_id,service_id,environment_id,binding_id,request_id)
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8) ON CONFLICT(kind,owner_id) DO NOTHING",
-            params![variable.project_id, variable.scope, variable.owner_id, owners[0], owners[1], owners[2], owners[3], owners[4]],
-        ).map_err(db_error)?;
-        let scope_id: i64 = connection
-            .query_row(
-                "SELECT id FROM variable_scope WHERE kind=?1 AND owner_id=?2 AND project_id=?3",
-                params![variable.scope, variable.owner_id, variable.project_id],
-                |r| r.get(0),
+    {
+        let mut insert_scope = connection
+            .prepare_cached(
+                "INSERT INTO variable_scope(project_id,kind,owner_id,project_owner_id,service_id,environment_id,binding_id,request_id)
+                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8) ON CONFLICT(kind,owner_id) DO NOTHING",
             )
             .map_err(db_error)?;
-        let plain = (!variable.is_secret).then_some(variable.value.as_str());
-        let secret_id = variable.is_secret.then_some(variable.id.as_str());
-        connection.execute(
-            "INSERT INTO variable(id,project_id,scope_id,name,value,is_secret,secret_id,position) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
-            params![variable.id, variable.project_id, scope_id, variable.name, plain, variable.is_secret, secret_id, position(index)?],
-        ).map_err(db_error)?;
-        if variable.is_secret {
-            let ciphertext = ciphertexts
-                .get(variable.id.as_str())
-                .ok_or_else(|| "敏感值未受保护，已停止保存".to_string())?;
-            connection
-                .execute(
-                    "INSERT INTO secret(variable_id,project_id,ciphertext) VALUES (?1,?2,?3)",
-                    params![variable.id, variable.project_id, ciphertext],
+        let mut select_scope = connection
+            .prepare_cached(
+                "SELECT id FROM variable_scope WHERE kind=?1 AND owner_id=?2 AND project_id=?3",
+            )
+            .map_err(db_error)?;
+        let mut insert_variable = connection
+            .prepare_cached(
+                "INSERT INTO variable(id,project_id,scope_id,name,value,is_secret,secret_id,position) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
+            )
+            .map_err(db_error)?;
+        let mut insert_secret = connection
+            .prepare_cached(
+                "INSERT INTO secret(variable_id,project_id,ciphertext) VALUES (?1,?2,?3)",
+            )
+            .map_err(db_error)?;
+        for (index, variable) in workspace.variables.iter().enumerate() {
+            let mut owners: [Option<&str>; 5] = [None; 5];
+            let owner_index = match variable.scope.as_str() {
+                "project" => 0,
+                "service" => 1,
+                "environment" => 2,
+                "binding" => 3,
+                "request" => 4,
+                _ => return Err("变量 scope 无效".to_string()),
+            };
+            owners[owner_index] = Some(&variable.owner_id);
+            insert_scope
+                .execute(params![
+                    variable.project_id,
+                    variable.scope,
+                    variable.owner_id,
+                    owners[0],
+                    owners[1],
+                    owners[2],
+                    owners[3],
+                    owners[4]
+                ])
+                .map_err(db_error)?;
+            let scope_id: i64 = select_scope
+                .query_row(
+                    params![variable.scope, variable.owner_id, variable.project_id],
+                    |r| r.get(0),
                 )
                 .map_err(db_error)?;
+            let plain = (!variable.is_secret).then_some(variable.value.as_str());
+            let secret_id = variable.is_secret.then_some(variable.id.as_str());
+            insert_variable
+                .execute(params![
+                    variable.id,
+                    variable.project_id,
+                    scope_id,
+                    variable.name,
+                    plain,
+                    variable.is_secret,
+                    secret_id,
+                    position(index)?
+                ])
+                .map_err(db_error)?;
+            if variable.is_secret {
+                let ciphertext = ciphertexts
+                    .get(variable.id.as_str())
+                    .ok_or_else(|| "敏感值未受保护，已停止保存".to_string())?;
+                insert_secret
+                    .execute(params![variable.id, variable.project_id, ciphertext])
+                    .map_err(db_error)?;
+            }
         }
     }
     Ok(())
@@ -2027,6 +2245,44 @@ mod tests {
             .unwrap(),
             0
         );
+    }
+
+    #[test]
+    fn restore_backup_validates_source_creates_safety_snapshot_and_rejects_bad_files() {
+        let dir = tempdir().unwrap();
+        let db_path = dir.path().join("app.db");
+        let store = Store::open(&db_path).unwrap();
+        let original = store.save(fixture()).unwrap();
+        let backup_path = store.backup().unwrap();
+
+        let modified = store
+            .save(changed(&original, |v| {
+                v["projects"][0]["name"] = json!("修改后的名称");
+            }))
+            .unwrap();
+        assert_eq!(modified.projects[0].name, "修改后的名称");
+
+        // Reject active db self-restore, wrong extension, and corrupt file without harming live DB.
+        assert!(store.restore_backup(&db_path).is_err());
+        let txt_path = dir.path().join("invalid.txt");
+        std::fs::write(&txt_path, b"not-sqlite").unwrap();
+        assert!(store.restore_backup(&txt_path).is_err());
+        let bad_sqlite = dir.path().join("corrupt.sqlite");
+        std::fs::write(&bad_sqlite, b"not a valid sqlite file").unwrap();
+        assert!(store.restore_backup(&bad_sqlite).is_err());
+        assert_eq!(store.load().unwrap().projects[0].name, "修改后的名称");
+
+        // Valid restore brings back original snapshot and leaves an extra safety backup.
+        let backups_before = std::fs::read_dir(dir.path().join("backups"))
+            .unwrap()
+            .count();
+        let restored = store.restore_backup(&backup_path).unwrap();
+        assert_eq!(restored.projects[0].name, "中文项目");
+        assert_eq!(store.load().unwrap().projects[0].name, "中文项目");
+        let backups_after = std::fs::read_dir(dir.path().join("backups"))
+            .unwrap()
+            .count();
+        assert_eq!(backups_after, backups_before + 1);
     }
 
     #[cfg(windows)]

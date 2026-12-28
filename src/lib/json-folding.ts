@@ -15,7 +15,7 @@ export function jsonFolds(value: string): Map<number, JsonFold> {
   const stack: (JsonFold & { lineFrom: number; hasValue: boolean })[] = [];
   let comments;
   try {
-    comments = findJsonCommentRanges(value);
+    comments = value.includes('//') || value.includes('/*') ? findJsonCommentRanges(value) : [];
   } catch {
     return new Map();
   }

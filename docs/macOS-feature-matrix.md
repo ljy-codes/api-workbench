@@ -1,6 +1,6 @@
 # EnvDock macOS / Windows 功能对照
 
-`main` 是唯一共享来源，`mac` 与 `windows` 实现系统适配。本轮 main/mac **4.1.0**、Windows **4.1.1** 同功能同界面；固定源码、实际验证范围与未完成门禁见 [当前验证摘要](validation/current-release.md)。源码一致性与原生验收分别记录，不以版本号代替证据。
+`main` 是唯一共享来源，`mac` 与 `windows` 实现系统适配。本轮 main/mac **4.2.0**、Windows 目标同步版本 **4.2.1** 同功能同界面；固定源码、实际验证范围与未完成门禁见 [当前验证摘要](validation/current-release.md) 与 [Windows 4.2.1 同步视觉指南](windows-rebuild/windows-4.2.1-sync-guide.md)。源码一致性与原生验收分别记录，不以版本号代替证据。
 
 ## 共同业务能力
 
@@ -18,7 +18,8 @@
 | 1.8 | 浅色、深色、系统、石墨黑四主题；请求/响应底色和语法色；旧主题回退 | 两端必须提供；共享测试与平台验收共同确认 | `src/components/SettingsPanel.tsx`, `src/lib/preferences.ts`, `src/themes.css` |
 | 1.8.1 | 直接 Bearer Token、完整变量引用、非法混合花括号/控制字符拒绝 | 两端必须提供；共享测试与平台验收共同确认 | `src/components/AuthEditor.tsx`, `src-tauri/src/engine/auth.rs`, `src-tauri/src/store.rs`, `src-tauri/src/engine/tests/v02.rs` |
 | 2.0.1 / 2.0.0 | 快捷键监听稳定化、工作台派生数据记忆化、渲染异常恢复、测试环境兼容、主题弱化文字、启动错误诊断、CSP 加固和版本校验 | 共享行为一致；构建、数据目录和系统适配分别验收 | `src/App.tsx`, `src/hooks/useWorkbench.ts`, `src/components/ErrorBoundary.tsx`, `src/test/setup.ts`, `src-tauri/src/lib.rs`, `src-tauri/tauri.conf.json`, `scripts/check-version.mjs` |
-| 4.1.0 / 4.1.1 当前共享基线 | 泊岸完整工作台、文字发送/取消、生效来源与迟到结果保护、三主题统一、窗口状态同步、服务/目录默认折叠与搜索恢复 | 共享实现、自动回归及限定本机原生复核已完成；完整平台/视觉门禁仍按验证摘要记录，未修改 DTO/IPC/SQLite 或依赖 | `src/App.tsx`, `src/components/Sidebar.tsx`, `src/components/WindowControls.tsx`, `src/hooks/useWorkbench.ts`, `src/styles.css`, `src/themes.css` |
+| 4.1.0 / 4.1.1 共享基线 | 泊岸完整工作台、文字发送/取消、生效来源与迟到结果保护、三主题统一、窗口状态同步、服务/目录默认折叠与搜索恢复 | 共享实现、自动回归及限定本机原生复核已完成 | `src/App.tsx`, `src/components/Sidebar.tsx`, `src/components/WindowControls.tsx`, `src/hooks/useWorkbench.ts`, `src/styles.css`, `src/themes.css` |
+| 4.2.0 / 4.2.1 当前共享基线 | 时间线落盘顺序修复与字节缓存、大 JSON 折叠 Worker 预计算与注释增量装饰、SQLite 配置表快速校验与批量读写、侧栏定位与右键编辑/复制/删除、管理筛选、Params/Headers 批量编辑与内联补全、路径参数提取、命令面板动态跳转、备份校验恢复及孤儿恢复目录清理 | Mac 已实现并完成单元/集成与本机验证；Windows 按 [4.2.1 同步指南](windows-rebuild/windows-4.2.1-sync-guide.md) 整批同步共享工程并做原生验收 | `src/lib/request-history.ts`, `src/components/CodeEditor.tsx`, `src/components/Sidebar.tsx`, `src/components/EntityManager.tsx`, `src/components/PairsEditor.tsx`, `src/components/RequestEditor.tsx`, `src/lib/commands.ts`, `src/components/SettingsPanel.tsx`, `src-tauri/src/store.rs`, `src-tauri/src/lib.rs` |
 
 ## 统一品牌图标
 

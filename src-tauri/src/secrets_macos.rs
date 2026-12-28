@@ -16,32 +16,59 @@ const SERVICE: &str = if cfg!(test) {
 };
 const ACCOUNT: &str = "workspace-encryption-key-v1";
 const MAGIC: &[u8] = b"EnvDock-mac-v1\0";
-static KEY_LOCK: Mutex<()> = Mutex::new(());
+static KEY_CACHE: Mutex<Option<Zeroizing<[u8; 32]>>> = Mutex::new(None);
 
-fn keychain_key(create: bool) -> Result<Zeroizing<Vec<u8>>, String> {
-    let _guard = KEY_LOCK.lock().map_err(|_| "钥匙串访问失败")?;
+fn decode_key_bytes(raw: Vec<u8>) -> Result<Zeroizing<[u8; 32]>, String> {
+    let raw = Zeroizing::new(raw);
+    if raw.len() != 32 {
+        return Err("钥匙串加密密钥无效，未保存敏感值".into());
+    }
+    let mut key = Zeroizing::new([0_u8; 32]);
+    key.copy_from_slice(&raw);
+    Ok(key)
+}
+
+fn keychain_key_uncached(create: bool) -> Result<Zeroizing<[u8; 32]>, String> {
     match generic_password(PasswordOptions::new_generic_password(SERVICE, ACCOUNT)) {
-        Ok(bytes) if bytes.len() == 32 => Ok(Zeroizing::new(bytes)),
-        Ok(_) => Err("钥匙串加密密钥无效，未保存敏感值".into()),
+        Ok(bytes) => decode_key_bytes(bytes),
         Err(error) if error.code() == -25300 && create => {
-            let mut bytes = Zeroizing::new(vec![0; 32]);
-            OsRng.fill_bytes(&mut bytes);
-            set_generic_password(SERVICE, ACCOUNT, &bytes)
+            let mut key = Zeroizing::new([0_u8; 32]);
+            OsRng.fill_bytes(&mut *key);
+            set_generic_password(SERVICE, ACCOUNT, &*key)
                 .map_err(|_| "无法保存钥匙串密钥，未保存敏感值")?;
-            Ok(bytes)
+            Ok(key)
         }
         Err(_) => Err("无法读取钥匙串密钥，请解锁登录钥匙串；旧密文需原 Mac 用户密钥".into()),
     }
 }
 
+fn keychain_key(create: bool) -> Result<Zeroizing<[u8; 32]>, String> {
+    let mut guard = KEY_CACHE.lock().map_err(|_| "钥匙串访问失败")?;
+    if let Some(cached) = guard.as_ref() {
+        return Ok(cached.clone());
+    }
+    let loaded = keychain_key_uncached(create)?;
+    *guard = Some(loaded.clone());
+    Ok(loaded)
+}
+
+#[cfg(not(test))]
+fn refresh_keychain_key() -> Result<Zeroizing<[u8; 32]>, String> {
+    let mut guard = KEY_CACHE.lock().map_err(|_| "钥匙串访问失败")?;
+    *guard = None;
+    let loaded = keychain_key_uncached(false)?;
+    *guard = Some(loaded.clone());
+    Ok(loaded)
+}
+
 #[cfg(test)]
 const TEST_KEY: [u8; 32] = [0x42; 32];
 
-fn storage_key(create: bool) -> Result<Zeroizing<Vec<u8>>, String> {
+fn storage_key(create: bool) -> Result<Zeroizing<[u8; 32]>, String> {
     #[cfg(test)]
     {
         let _ = create;
-        return Ok(Zeroizing::new(TEST_KEY.to_vec()));
+        return Ok(Zeroizing::new(TEST_KEY));
     }
     #[cfg(not(test))]
     keychain_key(create)
@@ -79,7 +106,7 @@ fn decrypt(bytes: &[u8], key: &[u8]) -> Result<String, String> {
 }
 
 pub(super) fn protect(value: &str) -> Result<Vec<u8>, String> {
-    encrypt(value, &storage_key(true)?)
+    encrypt(value, &*storage_key(true)?)
 }
 
 pub(super) fn unprotect(bytes: &[u8]) -> Result<String, String> {
@@ -87,7 +114,19 @@ pub(super) fn unprotect(bytes: &[u8]) -> Result<String, String> {
     if !bytes.starts_with(MAGIC) || bytes.len() < MAGIC.len() + 28 {
         return Err("不支持的敏感值格式；Windows DPAPI 数据需重新输入".into());
     }
-    decrypt(bytes, &storage_key(false)?)
+    let key = storage_key(false)?;
+    match decrypt(bytes, &*key) {
+        Ok(plaintext) => Ok(plaintext),
+        Err(error) => {
+            #[cfg(not(test))]
+            if let Ok(refreshed) = refresh_keychain_key() {
+                if *refreshed != *key {
+                    return decrypt(bytes, &*refreshed);
+                }
+            }
+            Err(error)
+        }
+    }
 }
 
 #[cfg(test)]
@@ -111,10 +150,18 @@ mod tests {
     }
 
     #[test]
+    fn decode_key_bytes_enforces_exact_32_byte_length() {
+        assert!(decode_key_bytes(vec![0; 31]).is_err());
+        assert!(decode_key_bytes(vec![0; 33]).is_err());
+        let decoded = decode_key_bytes(vec![7; 32]).unwrap();
+        assert_eq!(*decoded, [7; 32]);
+    }
+
+    #[test]
     #[ignore = "requires login Keychain access; run explicitly on macOS"]
     fn login_keychain_roundtrip() {
         let value = "EnvDock Keychain 验证";
-        let cipher = encrypt(value, &keychain_key(true).unwrap()).unwrap();
-        assert_eq!(decrypt(&cipher, &keychain_key(false).unwrap()).unwrap(), value);
+        let cipher = encrypt(value, &*keychain_key(true).unwrap()).unwrap();
+        assert_eq!(decrypt(&cipher, &*keychain_key(false).unwrap()).unwrap(), value);
     }
 }

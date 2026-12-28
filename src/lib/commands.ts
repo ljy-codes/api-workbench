@@ -1,3 +1,5 @@
+import type { Workspace } from '../types';
+
 export type CommandId =
   | 'save'
   | 'restore-closed-tab'
@@ -10,11 +12,18 @@ export type CommandId =
   | 'toggle-sidebar'
   | 'open-shortcuts';
 
-export type CommandGroup = '工作台' | '标签' | '请求与响应' | '工具';
+export type DynamicCommandId =
+  | `request:${string}`
+  | `environment:${string}`
+  | `project:${string}`
+  | `page:${'home' | 'requests' | 'environments' | 'variables' | 'manage'}`;
+
+export type AnyCommandId = CommandId | DynamicCommandId;
+export type CommandGroup = '工作台' | '标签' | '请求与响应' | '工具' | '跳转';
 export type ShortcutKey = 'Mod' | 'Shift' | 'Ctrl' | 'Alt' | 'Enter' | 'Esc' | 'Slash' | 'W' | 'S' | 'T' | 'P' | 'F' | 'K';
 
-export interface CommandDefinition {
-  id: CommandId;
+export interface CommandDefinition<Id extends string = AnyCommandId> {
+  id: Id;
   label: string;
   keywords: string[];
   group: CommandGroup;
@@ -22,7 +31,7 @@ export interface CommandDefinition {
   description?: string;
 }
 
-export const COMMANDS: readonly CommandDefinition[] = [
+export const COMMANDS: readonly CommandDefinition<CommandId>[] = [
   { id: 'save', label: '保存全部修改', keywords: ['保存', 'save', '工作区'], group: '工作台', shortcut: ['Mod', 'S'] },
   { id: 'restore-closed-tab', label: '恢复最近关闭标签', keywords: ['恢复', '关闭', '标签', 'tab'], group: '标签', shortcut: ['Mod', 'Shift', 'T'] },
   { id: 'open-temporary', label: '打开临时请求', keywords: ['临时', '请求', 'temporary'], group: '工作台' },
@@ -34,6 +43,52 @@ export const COMMANDS: readonly CommandDefinition[] = [
   { id: 'toggle-sidebar', label: '收起 / 展开接口侧栏', keywords: ['侧栏', '收起', '展开'], group: '工作台' },
   { id: 'open-shortcuts', label: '打开快捷键总览', keywords: ['快捷键', '帮助', '键盘'], group: '工具' },
 ] as const;
+
+export function buildWorkspaceCommands(workspace: Workspace): CommandDefinition[] {
+  const dynamic: CommandDefinition[] = [
+    { id: 'page:home', label: '前往：项目仪表盘', keywords: ['主页', '仪表盘', 'dashboard', 'home'], group: '跳转' },
+    { id: 'page:environments', label: '前往：环境矩阵', keywords: ['环境', '矩阵', '地址', 'baseUrl'], group: '跳转' },
+    { id: 'page:variables', label: '前往：变量配置', keywords: ['变量', 'variables', 'token'], group: '跳转' },
+    { id: 'page:manage', label: '前往：工作区管理', keywords: ['管理', '新建', '项目', '服务'], group: '跳转' },
+  ];
+  const project = workspace.projects.find(p => p.id === workspace.activeProjectId);
+  const serviceMap = new Map(
+    workspace.services
+      .filter(s => s.projectId === workspace.activeProjectId)
+      .map(s => [s.id, s.name] as const),
+  );
+  for (const request of workspace.requests) {
+    const serviceName = serviceMap.get(request.serviceId);
+    if (!serviceName) continue;
+    dynamic.push({
+      id: `request:${request.id}`,
+      label: `打开接口：${request.method} ${request.name}`,
+      description: `${serviceName} · ${request.path}`,
+      keywords: ['接口', '打开', request.method, request.name, request.path, serviceName],
+      group: '跳转',
+    });
+  }
+  if (project) {
+    for (const env of workspace.environments.filter(e => e.projectId === project.id)) {
+      dynamic.push({
+        id: `environment:${env.id}`,
+        label: `切换环境：${env.name}${env.isProduction ? '（生产）' : ''}`,
+        keywords: ['环境', '切换', env.name, ...(env.isProduction ? ['生产', 'prod'] : [])],
+        group: '跳转',
+      });
+    }
+  }
+  for (const item of workspace.projects) {
+    if (item.id === workspace.activeProjectId) continue;
+    dynamic.push({
+      id: `project:${item.id}`,
+      label: `切换项目：${item.name}`,
+      keywords: ['项目', '切换', item.name],
+      group: '跳转',
+    });
+  }
+  return dynamic;
+}
 
 export const COMMAND_PALETTE_SHORTCUT: ShortcutKey[] = ['Mod', 'Shift', 'P'];
 
@@ -80,6 +135,6 @@ export function commandGroups(commands: readonly CommandDefinition[] = COMMANDS)
     list.push(command);
     groups.set(command.group, list);
   }
-  const order: CommandGroup[] = ['工作台', '标签', '请求与响应', '工具'];
+  const order: CommandGroup[] = ['工作台', '标签', '请求与响应', '工具', '跳转'];
   return order.filter(label => groups.has(label)).map(label => ({ label, commands: groups.get(label)! }));
 }

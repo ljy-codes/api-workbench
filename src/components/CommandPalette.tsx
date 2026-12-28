@@ -54,9 +54,9 @@ export function CommandPalette({ commands, disabled = new Set(), onExecute, onCl
     <div className="command-palette-list" role="listbox" aria-label="可执行命令">
       {!visible.length && <p className="command-palette-empty">没有匹配的命令</p>}
       {visible.map((command, index) => {
-        const isDisabled = disabled.has(command.id as CommandId);
+        const isDisabled = disabled.has(command.id);
         return <button key={command.id} type="button" role="option" aria-selected={index === selectedIndex} disabled={isDisabled} title={isDisabled ? '当前状态不可用' : command.description} onMouseEnter={() => setSelectedIndex(index)} onClick={() => execute(command)}>
-          <span className="command-palette-command"><span className="command-palette-check">{index === selectedIndex && !isDisabled ? <Check size={14} aria-hidden="true" /> : null}</span><span><strong>{command.label}</strong><small>{command.group}{isDisabled ? ' · 当前不可用' : ''}</small></span></span>
+          <span className="command-palette-command"><span className="command-palette-check">{index === selectedIndex && !isDisabled ? <Check size={14} aria-hidden="true" /> : null}</span><span><strong>{command.label}</strong><small>{command.group}{command.description ? ` · ${command.description}` : ''}{isDisabled ? ' · 当前不可用' : ''}</small></span></span>
           {command.shortcut && <kbd>{formatShortcut(command.shortcut, mac)}</kbd>}
         </button>;
       })}

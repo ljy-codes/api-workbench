@@ -1,11 +1,34 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
-import CodeMirror, { Decoration, EditorView, ExternalChange } from '@uiw/react-codemirror';
+import CodeMirror, { Decoration, type DecorationSet, EditorView, ExternalChange, StateField } from '@uiw/react-codemirror';
 import { json } from '@codemirror/lang-json';
 import { codeFolding, foldEffect, foldedRanges, foldService, unfoldAll, unfoldEffect } from '@codemirror/language';
 import { findJsonCommentRanges, toggleJsonLineComments } from '../lib/json-comments';
-import { jsonFolds } from '../lib/json-folding';
+import { jsonFolds, type JsonFold } from '../lib/json-folding';
 import type { JsonRange } from '../lib/json-inspection';
 import { editorTheme } from './editorTheme';
+
+function buildJsonCommentDecorations(source: string): DecorationSet {
+  if (!source.includes('//') && !source.includes('/*')) return Decoration.none;
+  try {
+    const ranges = findJsonCommentRanges(source);
+    if (!ranges.length) return Decoration.none;
+    return Decoration.set(ranges.map(comment =>
+      Decoration.mark({ class: 'cm-json-comment' }).range(comment.from, comment.to),
+    ));
+  } catch {
+    return Decoration.none;
+  }
+}
+
+const jsonCommentField = StateField.define<DecorationSet>({
+  create(state) {
+    return buildJsonCommentDecorations(state.doc.toString());
+  },
+  update(decorations, tr) {
+    return tr.docChanged ? buildJsonCommentDecorations(tr.state.doc.toString()) : decorations;
+  },
+  provide: field => EditorView.decorations.from(field),
+});
 
 export interface BodyMatch { from: number; to: number }
 export interface CodeEditorHandle {
@@ -46,11 +69,12 @@ const CodeEditor = forwardRef<CodeEditorHandle, {
   value: string; isJson: boolean; disabled?: boolean; readOnly?: boolean; label?: string;
   matches?: BodyMatch[]; onChange?: (value: string) => void;
   reveal?: JsonRange; onSelectPosition?: (position: number) => void; structuralFolding?: boolean;
+  precomputedFolds?: Map<number, JsonFold> | null;
 }>(function CodeEditor({
-  value, isJson, disabled = false, readOnly = false, label = '请求正文', matches = noMatches, onChange, reveal, onSelectPosition, structuralFolding = false,
+  value, isJson, disabled = false, readOnly = false, label = '请求正文', matches = noMatches, onChange, reveal, onSelectPosition, structuralFolding = false, precomputedFolds,
 }, ref) {
   const editor = useRef<EditorView | null>(null);
-  const folds = useMemo(() => (readOnly || structuralFolding) && isJson ? jsonFolds(value) : null, [value, isJson, readOnly, structuralFolding]);
+  const folds = useMemo(() => (readOnly || structuralFolding) && isJson ? (precomputedFolds ?? jsonFolds(value)) : null, [value, isJson, readOnly, structuralFolding, precomputedFolds]);
   useImperativeHandle(ref, () => ({
     collapseAll() {
       const view = editor.current;
@@ -124,15 +148,7 @@ const CodeEditor = forwardRef<CodeEditorHandle, {
         return true;
       },
     })] : []),
-    ...(isJson ? [EditorView.decorations.of(view => {
-      try {
-        return Decoration.set(findJsonCommentRanges(view.state.doc.toString()).map(comment =>
-          Decoration.mark({ class: 'cm-json-comment' }).range(comment.from, comment.to),
-        ));
-      } catch {
-        return Decoration.none;
-      }
-    })] : []),
+    ...(isJson && !readOnly ? [jsonCommentField] : []),
     EditorView.decorations.of(Decoration.set(matches.map(match =>
       Decoration.mark({ class: 'cm-searchMatch', tagName: 'mark' }).range(match.from, match.to),
     ))),
