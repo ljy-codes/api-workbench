@@ -1,14 +1,16 @@
 {
   "schemaVersion": 2,
-  "status": "macos-4.2.0-verified-awaiting-windows-4.2.1-sync",
+  "status": "dual-platform-4.2-prerelease-verified-with-limitations",
   "macosVersion": "4.2.0",
   "windowsVersion": "4.2.1",
   "productCodeMainCommit": "ee7cfe52bb7ec835469593144c34839c4580f48b",
+  "handoffMainCommit": "a71c9e6d115bb76aac3e94aed6c6b7b567049d84",
+  "windowsBuildCommit": "36f9b5252a5386fdb107503b50f33638668440d1",
   "previousValidatedSharedCommit": "b65714203aaf8a2f8643f1e14a1c9ca65815e713",
-  "previousValidatedWindowsCommit": "1b910be0b10fb17822e489d3efeeed99db3f1289",
+  "previousValidatedWindowsCommit": "1b910be75d1cd7a0de8faf28aeda3c485388af19",
   "uiImplementationCommit": "ee7cfe52bb7ec835469593144c34839c4580f48b",
   "windowsSyncGuide": "windows-4.2.1-sync-guide.md",
-  "executionBaseline": "Use the full final main handoff SHA recorded with the v4.2.0 release. productCodeMainCommit pins all 4.2.0 product code, tests, specs, and visual screenshots before the documentation-only release handoff commit.",
+  "executionBaseline": "macOS 4.2.0 was tagged at a71c9e6d115bb76aac3e94aed6c6b7b567049d84 and Windows 4.2.1 was synchronized from that exact commit at 36f9b5252a5386fdb107503b50f33638668440d1 with zero shared-source, brand, IPC, or dependency drift.",
   "thirdPartyDependencies": "Unchanged; only application version entries differ between platforms.",
   "tags": {
     "macos": "v4.2.0-mac-旗舰版",
@@ -16,11 +18,9 @@
   },
   "validationRecord": "../validation/current-release.md",
   "limitations": [
-    "Windows 4.2.1 synchronization and NSIS installer rebuild from the 4.2.0 main commit are pending (follow docs/windows-rebuild/windows-4.2.1-sync-guide.md).",
-    "Windows 10 and Windows 100%/125%/150% DPI remain unverified; previous 4.1.1 native checks used 200%.",
+    "Windows 10 22H2 and Windows 125%/150%/200% DPI remain unverified for 4.2.1 (this run verified Windows 11 26H2 at 100% DPI; 4.1.1 verified 200% DPI).",
     "Strict paired platform geometry, native dynamic send/cancel and system theme changes remain unverified.",
-    "Windows Git-dependent checker regression is blocked in the Windows environment.",
-    "Windows complete uninstall/purge acceptance across all historical upgrade paths remains incomplete.",
+    "Windows complete real-machine uninstall/purge acceptance across all historical upgrade paths remains incomplete (isolated NSIS synthetic tests passed 7/7 and real-machine 4.1.1 -> 4.2.1 in-place upgrade passed).",
     "Apple Silicon native startup and quantitative performance acceptance remain incomplete.",
     "macOS Developer ID/notarization and Windows Authenticode signatures are not provided."
   ]
