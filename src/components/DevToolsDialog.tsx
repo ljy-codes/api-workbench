@@ -6,7 +6,6 @@ import {
 } from '../lib/dev-tools';
 import { toSqlStringList } from '../lib/sql-list';
 import CodeEditor from './CodeEditor';
-import { Dialog } from './Dialog';
 import './dev-tools.css';
 
 const tools = [
@@ -36,7 +35,7 @@ function dateText(value: DateResult): string {
 
 /** All draft data and undo history are owned by this mount. No app state,
  * persistence, IPC or network dependencies. Clipboard writes require a click. */
-export default function DevToolsDialog({ onClose, onOpenJson }: { onClose: () => void; onOpenJson: () => void }) {
+export default function DevToolsDialog({ onOpenJson }: { onClose?: () => void; onOpenJson: () => void }) {
   const id = useId();
   const [state, setState] = useState<Draft>(() => emptyDraft('url', 0));
   const alive = useRef(true);
@@ -88,10 +87,9 @@ export default function DevToolsDialog({ onClose, onOpenJson }: { onClose: () =>
     }
   };
 
-  return <Dialog title="临时开发工具箱" onClose={onClose} className="dev-tools-dialog">
-    <section className="dev-tools" aria-label="临时开发工具">
+  return <section className="dev-tools dev-tools-page" aria-label="临时开发工具箱">
       <div className="dev-tools-intro">
-        <div><Wrench size={19} aria-hidden="true" /><p>常用转换，粘贴即用。<span>仅在当前窗口内存中处理 · 不保存、不发送 · 关闭即清空</span></p></div>
+        <div><Wrench size={19} aria-hidden="true" /><p>常用转换，粘贴即用。<span>仅在当前窗口内存中处理 · 不保存、不发送 · 离开页面或关闭即清空</span></p></div>
         <button type="button" onClick={onOpenJson} aria-label="打开 JSON 工具"><Braces size={15} aria-hidden="true" />JSON 工具</button>
       </div>
       <div className="dev-tools-tabs" role="tablist" aria-label="开发工具类型">
@@ -157,6 +155,5 @@ export default function DevToolsDialog({ onClose, onOpenJson }: { onClose: () =>
           <span>输入 / 输出各限 1 MiB（UTF-8 字节）</span>
         </footer>
       </div>
-    </section>
-  </Dialog>;
+    </section>;
 }

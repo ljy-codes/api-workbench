@@ -117,7 +117,7 @@ it('标签支持键盘切换和关闭全部，响应不出现在普通请求时�
   expect(screen.getByText('200 OK')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: '请求时间线' }));
   expect(await screen.findByText(/还没有执行记录/)).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: '关闭对话框' }));
+  fireEvent.click(screen.getByRole('button', { name: '临时请求' }));
   fireEvent.click(screen.getByRole('button', { name: '关闭全部临时标签' }));
   expect(screen.queryAllByRole('tab', { name: /切换到 临时请求/ })).toHaveLength(0);
 });

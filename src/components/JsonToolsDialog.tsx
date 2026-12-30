@@ -3,7 +3,6 @@ import { Braces, ChevronsDownUp, Copy, ListCollapse, Minimize2, Trash2 } from 'l
 import { formatJson } from '../lib/json-format';
 import { findJsonText } from '../lib/json-search';
 import CodeEditor, { type CodeEditorHandle } from './CodeEditor';
-import { Dialog } from './Dialog';
 import { JsonToolsSearch } from './JsonToolsSearch';
 import './json-tools.css';
 
@@ -19,8 +18,8 @@ const tools = [
 type Tool = typeof tools[number]['key'];
 
 /** Intentionally isolated from workspace, IPC, storage and application preferences.
- * Unmounting this dialog discards the entire draft, search and editor history. */
-export default function JsonToolsDialog({ onClose }: { onClose: () => void }) {
+ * Unmounting this view discards the entire draft, search and editor history. */
+export default function JsonToolsDialog(_props: { onClose?: () => void } = {}) {
   const id = useId();
   const [tool, setTool] = useState<Tool>('format');
   const [visited, setVisited] = useState<Set<Tool>>(() => new Set(['format']));
@@ -82,8 +81,7 @@ export default function JsonToolsDialog({ onClose }: { onClose: () => void }) {
     setEditorKey(key => key + 1);
   };
 
-  return <Dialog title="JSON 工具" onClose={onClose} className="json-tools-dialog">
-    <section className="json-tools" aria-label="临时 JSON 工具" onKeyDownCapture={event => {
+  return <section className="json-tools json-tools-page" aria-label="JSON 工具" onKeyDownCapture={event => {
       if (sharedSource && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
         event.preventDefault(); event.stopPropagation(); searchInput.current?.focus(); searchInput.current?.select();
       } else if (sharedSource && event.key === 'Escape' && query) {
@@ -92,7 +90,7 @@ export default function JsonToolsDialog({ onClose }: { onClose: () => void }) {
     }}>
       <div className="json-tools-intro">
         <div><Braces size={19} aria-hidden="true" /><p>整理、对比、提取，一处完成。<span>粘贴数据，处理后直接复制使用。</span></p></div>
-        <span className="json-tools-ephemeral">临时处理 · 关闭即清空</span>
+        <span className="json-tools-ephemeral">临时处理 · 离开页面即清空</span>
       </div>
       <div className="json-tools-tabs" role="tablist" aria-label="JSON 工具类型">
         {tools.map((item, index) => <button type="button" role="tab" key={item.key}
@@ -156,6 +154,5 @@ export default function JsonToolsDialog({ onClose }: { onClose: () => void }) {
           {key === 'compare' ? <JsonCompareTool /> : <JsonStringTool />}
         </Suspense>}
       </div>)}
-    </section>
-  </Dialog>;
+    </section>;
 }

@@ -30,7 +30,7 @@ afterEach(cleanup);
 async function environmentVariables() {
   render(<App />);
   await waitFor(() => expect(screen.queryByText('正在加载本地工作区')).toBeNull());
-  fireEvent.click(screen.getByRole('button', { name: '变量配置' }));
+  fireEvent.click(screen.getByRole('tab', { name: '变量' }));
   fireEvent.click(screen.getByRole('tab', { name: /3.*环境/ }));
 }
 
@@ -48,7 +48,8 @@ it('从变量页进入唯一地址维护入口，修改地址后切回变量页�
   fireEvent.click(screen.getByRole('button', { name: '配置服务地址' }));
   const address = screen.getByLabelText('用户服务 开发环境 基础地址');
   fireEvent.change(address, { target: { value: 'https://changed.example.com/v2' } });
-  fireEvent.click(screen.getByRole('button', { name: '变量配置' }));
+  fireEvent.click(screen.getByRole('button', { name: '接口工作台' }));
+  fireEvent.click(screen.getByRole('tab', { name: '变量' }));
   fireEvent.click(screen.getByRole('tab', { name: /3.*环境/ }));
   expect(screen.queryByDisplayValue('apiRoot')).toBeNull();
   expect(screen.queryByDisplayValue('https://api.example.com/v1')).toBeNull();

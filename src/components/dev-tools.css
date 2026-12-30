@@ -1,16 +1,5 @@
-.dialog.dev-tools-dialog {
-  width: min(1080px, 94vw);
-  max-width: 94vw;
-  height: min(800px, 90dvh);
-  max-height: 90dvh;
-  overflow: hidden;
-  background: var(--panel);
-  color: var(--text);
-  border-color: var(--border);
-}
-.dev-tools-dialog[open] { display: flex; flex-direction: column; }
-.dev-tools-dialog > .dialog-header { flex-shrink: 0; padding: 16px 20px; }
 .dev-tools { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; overflow-y: auto; }
+.dev-tools-page { height: 100%; background: var(--panel); color: var(--text); }
 .dev-tools-intro {
   display: flex;
   align-items: center;

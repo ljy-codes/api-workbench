@@ -1,7 +1,5 @@
-.dialog.json-tools-dialog { width: min(1120px, 94vw); max-width: 94vw; height: min(820px, 90dvh); max-height: 90dvh; overflow: hidden; background: var(--panel); color: var(--text); border-color: var(--border); }
-.json-tools-dialog[open] { display: flex; flex-direction: column; }
-.json-tools-dialog > .dialog-header { flex-shrink: 0; padding: 16px 20px; }
 .json-tools { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
+.json-tools-page { height: 100%; overflow: hidden; background: var(--panel); color: var(--text); }
 .json-tools-intro { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 20px; background: var(--tone-blue-bg); }
 .json-tools-intro > div { display: flex; align-items: center; gap: 10px; }
 .json-tools-intro svg { color: var(--code-key); flex-shrink: 0; }

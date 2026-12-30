@@ -143,7 +143,7 @@ describe('颜色、快捷键和环境 UI 边界', () => {
   });
   it('对话框打开时 Ctrl+S 不保存但仍阻止浏览器', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: '工作区管理' }));
+    fireEvent.click(screen.getByRole('button', { name: '管理接口集合' }));
     fireEvent.click(screen.getByRole('button', { name: '新建项目' }));
     const event = new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true });
     act(() => screen.getByLabelText('名称').dispatchEvent(event));
@@ -209,7 +209,7 @@ describe('颜色、快捷键和环境 UI 边界', () => {
   });
   it('管理页提供维护入口，默认确认全部项目环境响应', async () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: '工作区管理' }));
+    fireEvent.click(screen.getByRole('button', { name: '管理接口集合' }));
     const panel = screen.getByRole('region', { name: '数据清理' });
     expect(within(panel).getByText(/64 MiB/)).toBeTruthy();
     fireEvent.click(within(panel).getByRole('button', { name: '清理数据' }));

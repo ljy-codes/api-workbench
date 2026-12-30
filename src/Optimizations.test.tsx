@@ -155,7 +155,7 @@ describe('工作台交互与批量编辑优化', () => {
     expect(screen.getByRole('tab', { name: '切换到 创建用户' })).toHaveAttribute('aria-selected', 'true');
 
     // 工作区管理筛选条目
-    fireEvent.click(screen.getByRole('button', { name: '工作区管理' }));
+    fireEvent.click(screen.getByRole('button', { name: '管理接口集合' }));
     const main = within(screen.getByRole('main'));
     const filterInput = main.getByLabelText('筛选工作区条目');
     fireEvent.change(filterInput, { target: { value: '订单' } });
