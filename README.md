@@ -7,9 +7,11 @@
 | 平台 | 本轮版本 | 安装包入口 |
 | --- | --- | --- |
 | macOS Intel x64 | **4.2.0** | [macOS 旗舰版 Release](https://github.com/ljy-codes/api-workbench/releases/tag/v4.2.0-mac-旗舰版) |
-| Windows x64 | **4.2.1** | [Windows 旗舰版 Release](https://github.com/ljy-codes/api-workbench/releases/tag/v4.2.1-windows-旗舰版) |
+| Windows x64 | **4.2.3** | [Windows 旗舰版 Release](https://github.com/ljy-codes/api-workbench/releases/tag/v4.2.3-windows-旗舰版) |
 
-本轮 macOS **4.2.0** 与 Windows **4.2.1** 同步发布预发布安装包，已完成全量自动化测试、锁定构建及本机升级与原数据读回核对：修复请求时间线落盘反转并消除重复序列化开销；将大 JSON 折叠计算移入后台 Worker 并按文档变更增量渲染注释；优化 SQLite 高频配置校验与批量读写并加入 macOS 钥匙串内存缓存；新增侧栏一键定位与右键编辑/复制/删除、工作区管理实时筛选、Params/Headers 批量编辑与内联补全、路径查询参数一键提取、命令面板跨接口/环境/项目动态跳转、设置页备份文件一键校验恢复及孤儿恢复目录自动清理。两端复用同一套共享源码、功能、界面与 B「双舱桥」图标（见 [Windows 4.2.1 同步视觉指南](docs/windows-rebuild/windows-4.2.1-sync-guide.md)），完整发布范围与缺项见 [验证摘要](docs/validation/current-release.md)。
+Windows **4.2.3** 预发布同步了 mac/main 的导航调整。请求时间线、JSON 工具和临时开发工具箱在右侧全宽打开。变量配置可从请求编辑区「变量」进入，工作区管理可从侧栏「+」进入。详见 [验证记录](docs/validation/windows-4.2.3.md)。
+
+上一轮 macOS **4.2.0** 与 Windows **4.2.1** 同步发布预发布安装包，已完成全量自动化测试、锁定构建及本机升级与原数据读回核对：修复请求时间线落盘反转并消除重复序列化开销；将大 JSON 折叠计算移入后台 Worker 并按文档变更增量渲染注释；优化 SQLite 高频配置校验与批量读写并加入 macOS 钥匙串内存缓存；新增侧栏一键定位与右键编辑/复制/删除、工作区管理实时筛选、Params/Headers 批量编辑与内联补全、路径查询参数一键提取、命令面板跨接口/环境/项目动态跳转、设置页备份文件一键校验恢复及孤儿恢复目录自动清理。两端复用同一套共享源码、功能、界面与 B「双舱桥」图标（见 [Windows 4.2.1 同步视觉指南](docs/windows-rebuild/windows-4.2.1-sync-guide.md)），完整发布范围与缺项见 [验证摘要](docs/validation/current-release.md)。
 
 ## 安装与数据
 
@@ -21,7 +23,7 @@
 
 ### Windows
 
-运行 `EnvDock_4.2.1_x64-setup.exe`。默认安装到 `%LOCALAPPDATA%\EnvDock`，仅面向当前用户；开始菜单文件夹为 `EnvDock`，桌面快捷方式可选。不要求安装 Node.js、Rust、编译器或 SDK。
+运行 `EnvDock_4.2.3_x64-setup.exe`。默认安装到 `%LOCALAPPDATA%\EnvDock`，仅面向当前用户；开始菜单文件夹为 `EnvDock`，桌面快捷方式可选。不要求安装 Node.js、Rust、编译器或 SDK。
 
 - 工作区保存在 `%LOCALAPPDATA%\ApiWorkbench`，沿用内部目录名以兼容旧版。新装得到空工作区，不自动读取其他工具或旧便携版数据。
 - 需要 Microsoft WebView2 Runtime。缺失时安装器会联网准备，校验微软签名并重新检测；准备成功前保留旧程序。失败时提供重试、官方安装页面或退出，静默安装返回非零错误码。
