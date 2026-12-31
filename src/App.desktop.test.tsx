@@ -57,7 +57,7 @@ describe('桌面发送快捷键', () => {
   it.each([false, true])('真实清理确认关闭后调用 hook，清正文=%s', async clearBodies => {
     render(<App />);
     await screen.findByLabelText('接口路径');
-    fireEvent.click(screen.getByRole('button', { name: '工作区管理' }));
+    fireEvent.click(screen.getByRole('button', { name: '管理接口集合' }));
     if (clearBodies) fireEvent.click(screen.getByRole('checkbox', { name: /同时清空请求正文和表单/ }));
     fireEvent.click(screen.getByRole('button', { name: '清理数据' }));
     const dialog = await screen.findByRole('dialog', { name: '确认清理所有项目的数据？' });
@@ -74,7 +74,7 @@ describe('桌面发送快捷键', () => {
   it('取消真实清理确认不调用任何清理 IPC', async () => {
     render(<App />);
     await screen.findByLabelText('接口路径');
-    fireEvent.click(screen.getByRole('button', { name: '工作区管理' }));
+    fireEvent.click(screen.getByRole('button', { name: '管理接口集合' }));
     fireEvent.click(screen.getByRole('button', { name: '清理数据' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: '取消' }));
@@ -85,7 +85,7 @@ describe('桌面发送快捷键', () => {
   it.each([false, true])('确认事件批处理尚未提交时仍调用真实 hook 清理，清正文=%s', async clearBodies => {
     render(<App />);
     await screen.findByLabelText('接口路径');
-    fireEvent.click(screen.getByRole('button', { name: '工作区管理' }));
+    fireEvent.click(screen.getByRole('button', { name: '管理接口集合' }));
     if (clearBodies) fireEvent.click(screen.getByRole('checkbox', { name: /同时清空请求正文和表单/ }));
     fireEvent.click(screen.getByRole('button', { name: '清理数据' }));
     const dialog = await screen.findByRole('dialog', { name: '确认清理所有项目的数据？' });
@@ -105,7 +105,7 @@ describe('桌面发送快捷键', () => {
     else vi.mocked(api.compactStorage).mockRejectedValueOnce(new Error('compact failed'));
     render(<App />);
     await screen.findByLabelText('接口路径');
-    fireEvent.click(screen.getByRole('button', { name: '工作区管理' }));
+    fireEvent.click(screen.getByRole('button', { name: '管理接口集合' }));
     fireEvent.click(screen.getByRole('checkbox', { name: /同时清空请求正文和表单/ }));
     fireEvent.click(screen.getByRole('button', { name: '清理数据' }));
     const dialog = await screen.findByRole('dialog');
@@ -167,7 +167,7 @@ describe('桌面发送快捷键', () => {
     fireEvent.keyDown(await screen.findByLabelText('接口路径'), { key: 'Enter', ctrlKey: true });
     await waitFor(() => expect(api.send).toHaveBeenCalledTimes(1));
     expect((screen.getByRole('button', { name: '清除当前响应' }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: '工作区管理' }));
+    fireEvent.click(screen.getByRole('button', { name: '管理接口集合' }));
     expect(screen.getByRole('button', { name: '清理数据' }).matches(':disabled')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: '清理数据' }));
     expect(screen.queryByRole('dialog')).toBeNull();

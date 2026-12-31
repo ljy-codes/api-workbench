@@ -31,8 +31,8 @@ async function result(text: string) {
 }
 
 it('提供五种工具、明确隐私说明、只读结果和 JSON 快捷入口', () => {
-  const { onOpenJson, onClose } = open();
-  expect(screen.getByRole('dialog', { name: '临时开发工具箱' })).toBeInTheDocument();
+  const { onOpenJson } = open();
+  expect(screen.getByRole('region', { name: '临时开发工具箱' })).toBeInTheDocument();
   for (const name of ['URL 编解码', 'Base64 编解码', 'Unix 时间戳', 'JWT 结构查看', 'SQL 字符串列表']) {
     expect(screen.getByRole('tab', { name })).toBeInTheDocument();
   }
@@ -42,8 +42,6 @@ it('提供五种工具、明确隐私说明、只读结果和 JSON 快捷入口'
   expect(screen.getByRole('button', { name: '复制结果' })).toBeDisabled();
   fireEvent.click(screen.getByRole('button', { name: '打开 JSON 工具' }));
   expect(onOpenJson).toHaveBeenCalledOnce();
-  fireEvent.click(screen.getByRole('button', { name: '关闭对话框' }));
-  expect(onClose).toHaveBeenCalledOnce();
 });
 
 it('手动转换且不覆盖原文；修改原文立即撤下旧结果并禁止复制', async () => {

@@ -39,7 +39,7 @@ describe('0.2 前端联接', () => {
     }));
     render(<App />);
     await screen.findByLabelText('接口路径');
-    fireEvent.click(screen.getByRole('button', { name: '工作区管理' }));
+    fireEvent.click(screen.getByRole('button', { name: '管理接口集合' }));
     const details = screen.getByText('服务公共 Headers 与鉴权').parentElement!.querySelectorAll('details');
     const users = within(details[0]), orders = within(details[1]);
     fireEvent.click(users.getByText('用户服务'));
@@ -75,7 +75,7 @@ describe('0.2 前端联接', () => {
   it('真实 cURL 解析从对话框导入到当前环境，只生成草稿和新标签', async () => {
     render(<App />);
     await screen.findByLabelText('接口路径');
-    fireEvent.click(screen.getByRole('button', { name: '工作区管理' }));
+    fireEvent.click(screen.getByRole('button', { name: '管理接口集合' }));
     fireEvent.click(screen.getByRole('button', { name: '导入 cURL' }));
     const dialog = screen.getByRole('dialog', { name: '导入 cURL' });
     fireEvent.change(within(dialog).getByLabelText('新服务名称（可选）'), { target: { value: '导入测试服务' } });
@@ -96,7 +96,7 @@ describe('0.2 前端联接', () => {
   it('项目导入错误在当前对话框内可见，保留输入方便修正', async () => {
     render(<App />);
     await screen.findByLabelText('接口路径');
-    fireEvent.click(screen.getByRole('button', { name: '工作区管理' }));
+    fireEvent.click(screen.getByRole('button', { name: '管理接口集合' }));
     fireEvent.click(screen.getByRole('button', { name: '粘贴项目 JSON' }));
     const dialog = screen.getByRole('dialog', { name: '粘贴项目 JSON' });
     fireEvent.change(within(dialog).getByLabelText('项目 JSON'), { target: { value: 'invalid' } });
@@ -121,7 +121,7 @@ describe('0.2 前端联接', () => {
   it('服务公共 Header 和 API Key 引用进入保存快照，不改变请求继承', async () => {
     render(<App />);
     await screen.findByLabelText('接口路径');
-    fireEvent.click(screen.getByRole('button', { name: '工作区管理' }));
+    fireEvent.click(screen.getByRole('button', { name: '管理接口集合' }));
     const details = screen.getByText('服务公共 Headers 与鉴权').parentElement!.querySelector('details')!;
     fireEvent.click(within(details).getByText('用户服务'));
     fireEvent.click(within(details).getByRole('button', { name: '添加公共请求头' }));

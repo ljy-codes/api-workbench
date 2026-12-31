@@ -5,7 +5,6 @@ import { api, desktop } from '../lib/ipc';
 import { errorMessage } from '../lib/workspace';
 import { parseExactJson } from '../lib/json-exact';
 import { buildInvestigationReport, type InvestigationReportOptions } from '../lib/investigation-report';
-import { Dialog } from './Dialog';
 import { ResponsePanel } from './ResponsePanel';
 import { RequestDiagnosticsPanel } from './RequestDiagnosticsPanel';
 import './request-history.css';
@@ -14,7 +13,7 @@ const ResponseDiff = lazy(() => import('./ResponseDiff').then(module => ({ defau
 
 export interface RequestHistoryDialogProps {
   entries: RequestHistoryEntry[]; projectName?: string; busy: boolean;
-  onClose: () => void; onRestore: (id: string) => Promise<boolean>;
+  onClose?: () => void; onRestore: (id: string) => Promise<boolean>;
   onDelete: (id: string) => void; onClear: () => void;
 }
 function HistoryCompare({ entries }: { entries: RequestHistoryEntry[] }) {
@@ -103,8 +102,11 @@ export default function RequestHistoryDialog({ entries, projectName, busy, onClo
   const selected = visible.find(entry => entry.id === selectedId) ?? visible[0];
   const compared = useMemo(() => compareIds.map(id => entries.find(entry => entry.id === id)).filter((entry): entry is RequestHistoryEntry => !!entry), [compareIds, entries]);
   const environments = [...new Map(entries.map(entry => [entry.environmentId, entry.environmentName])).entries()];
-  return <Dialog title={`请求时间线${projectName ? ` · ${projectName}` : ''}`} onClose={onClose} wide className="request-history-dialog">
-    <p className="history-intro">记录保存在本机应用空间，关闭应用后仍可恢复；清理数据时会一并删除。全工作区最多 50 条 / 4 MiB 持久化容量，自动淘汰最旧记录。这里展示当前项目，勾选两条可比较响应。</p>
+  return <section className="request-history-page" aria-label="请求时间线">
+    <header className="history-page-header">
+      <div className="history-page-title"><History size={16} aria-hidden="true" /><h2>{`请求时间线${projectName ? ` · ${projectName}` : ''}`}</h2></div>
+      <p className="history-intro">记录保存在本机应用空间，关闭应用后仍可恢复；清理数据时会一并删除。全工作区最多 50 条 / 4 MiB 持久化容量，自动淘汰最旧记录。这里展示当前项目，勾选两条可比较响应。</p>
+    </header>
     <div className="history-layout">
       <aside className="history-sidebar" aria-label="执行记录列表">
         <input autoFocus type="search" aria-label="搜索执行记录" placeholder="接口、路径、服务或环境" value={search} onChange={event => setSearch(event.target.value)} />
@@ -130,7 +132,7 @@ export default function RequestHistoryDialog({ entries, projectName, busy, onClo
         </div>
       </aside>
       <section className="history-detail" aria-label="执行记录详情">
-        <header className="history-detail-header"><strong>{selected?.request.name ?? '执行记录'}</strong><button disabled={!selected || busy} onClick={async () => { if (selected && await onRestore(selected.id) && mounted.current) onClose(); }}><RotateCcw size={14} />恢复为草稿</button></header>
+        <header className="history-detail-header"><strong>{selected?.request.name ?? '执行记录'}</strong><button disabled={!selected || busy} onClick={async () => { if (selected && await onRestore(selected.id) && mounted.current) onClose?.(); }}><RotateCcw size={14} />恢复为草稿</button></header>
         <div className="history-mode-buttons" aria-label="记录操作">
           <button aria-pressed={mode === 'details'} onClick={() => setMode('details')}>记录详情</button>
           <button aria-pressed={mode === 'compare'} onClick={() => setMode('compare')}>响应对比（{compared.length}/2）</button>
@@ -151,5 +153,5 @@ export default function RequestHistoryDialog({ entries, projectName, busy, onClo
         </div>
       </section>
     </div>
-  </Dialog>;
+  </section>;
 }

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { AlertTriangle, Braces, ChevronRight, Columns2, Command, Database, FileJson2, FlaskConical, History, LayoutGrid, Layers3, PanelLeftClose, PanelLeftOpen, Rows2, Save, Settings, Settings2, ShieldCheck, Wrench, X, Zap } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Columns2, Command, Database, FileJson2, FlaskConical, History, LayoutGrid, Layers3, PanelLeftClose, PanelLeftOpen, Rows2, Save, Settings, ShieldCheck, Wrench, X, Zap } from 'lucide-react';
 import { useWorkbench } from './hooks/useWorkbench';
 import { useNativeClose } from './hooks/useNativeClose';
 import { desktop } from './lib/ipc';
@@ -34,8 +34,18 @@ const JsonToolsDialog = lazy(() => import('./components/JsonToolsDialog'));
 const DevToolsDialog = lazy(() => import('./components/DevToolsDialog'));
 const RequestHistoryDialog = lazy(() => import('./components/RequestHistoryDialog'));
 
-type Page = 'home' | 'requests' | 'temporary' | 'environments' | 'variables' | 'manage';
-const pageNames: Record<Page, string> = { home: '项目仪表盘', requests: '接口工作台', temporary: '临时请求', environments: '环境矩阵', variables: '变量配置', manage: '工作区管理' };
+type Page = 'home' | 'requests' | 'temporary' | 'environments' | 'variables' | 'manage' | 'history' | 'json-tools' | 'dev-tools';
+const pageNames: Record<Page, string> = {
+  home: '项目仪表盘',
+  requests: '接口工作台',
+  temporary: '临时请求',
+  environments: '环境矩阵',
+  variables: '变量配置',
+  manage: '工作区管理',
+  history: '请求时间线',
+  'json-tools': 'JSON 工具',
+  'dev-tools': '临时开发工具箱',
+};
 export default function App() {
   const model = useWorkbench();
   const temporary = useTemporaryRequests();
@@ -47,28 +57,21 @@ export default function App() {
   const openCommandPaletteRef = useRef<() => void>(() => {});
   const [page, setPage] = useState<Page>('requests');
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [jsonToolsOpen, setJsonToolsOpen] = useState(false);
-  const [devToolsOpen, setDevToolsOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const commandFocus = useRef<HTMLElement | null>(null);
-  const devToolsButton = useRef<HTMLButtonElement>(null);
-  const closeDevTools = () => {
-    setDevToolsOpen(false);
-    requestAnimationFrame(() => devToolsButton.current?.focus());
-  };
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const historyButton = useRef<HTMLButtonElement>(null);
-  const closeHistory = () => {
-    setHistoryOpen(false);
-    requestAnimationFrame(() => historyButton.current?.focus());
-  };
   const [creation, setCreation] = useState<EntityEditTarget | null>(null);
   const { preferences, updatePreferences } = usePreferences();
   const { baseline, saveBaseline, clearBaseline } = useResponseBaselines(JSON.stringify([model.request?.id, model.environment?.id]));
   const { sidebarCollapsed, sidebarWidth, editorHeight, editorWidth, layout } = preferences;
   const sideBySide = layout === 'side-by-side';
   const isTemporary = page === 'temporary';
+  const isHistory = page === 'history';
+  const isEphemeralTool = page === 'json-tools' || page === 'dev-tools';
+  const isToolPage = isHistory || isEphemeralTool;
+  const isWorkspaceFree = isTemporary || isEphemeralTool;
+  const hideSidebar = isTemporary || isToolPage;
+  const isFullHeightPage = page === 'requests' || isTemporary || isToolPage;
   const pageRef = useRef(page);
   const openTemporary = () => {
     if (!temporary.tabs.length) temporary.open();
@@ -97,6 +100,7 @@ export default function App() {
       const currentTemporary = temporaryRef.current;
       const currentPage = pageRef.current;
       const currentIsTemporary = currentPage === 'temporary';
+      const currentIsToolPage = currentPage === 'history' || currentPage === 'json-tools' || currentPage === 'dev-tools';
       const modifier = event.ctrlKey || event.metaKey;
       const target = event.target instanceof HTMLElement ? event.target : null;
       const isEditorTarget = !!target?.closest('input, textarea, select, [contenteditable="true"], .cm-editor');
@@ -110,7 +114,7 @@ export default function App() {
       if (modifier && event.key.toLowerCase() === 's') {
         event.preventDefault();
         event.stopPropagation();
-        if (!dialogOpen && !currentModel.confirmation && !currentIsTemporary && !event.repeat && !event.isComposing && !currentModel.busy && !currentModel.loading && desktop) void currentModel.save();
+        if (!dialogOpen && !currentModel.confirmation && !currentIsTemporary && !currentIsToolPage && !event.repeat && !event.isComposing && !currentModel.busy && !currentModel.loading && desktop) void currentModel.save();
         return;
       }
       if (modifier && event.key === 'Enter' && !event.isComposing) {
@@ -140,11 +144,12 @@ export default function App() {
     return () => window.removeEventListener('keydown', handler, true);
   }, []);
   const nav = [
-    { page: 'requests' as const, label: '接口工作台', Icon: Layers3 },
-    { page: 'temporary' as const, label: '临时请求', Icon: Zap },
-    { page: 'environments' as const, label: '环境矩阵', Icon: LayoutGrid },
-    { page: 'variables' as const, label: '变量配置', Icon: Braces },
-    { page: 'manage' as const, label: '工作区管理', Icon: Settings2 },
+    { page: 'requests' as const, label: '接口工作台', title: '接口工作台', Icon: Layers3 },
+    { page: 'temporary' as const, label: '临时请求', title: '临时请求', Icon: Zap },
+    { page: 'environments' as const, label: '环境矩阵', title: '环境矩阵', Icon: LayoutGrid },
+    { page: 'history' as const, label: '请求时间线', title: '请求时间线 · 查看、对比、恢复与排查包', Icon: History },
+    { page: 'json-tools' as const, label: 'JSON 工具', title: 'JSON 工具 · 临时格式化与搜索', Icon: FileJson2 },
+    { page: 'dev-tools' as const, label: '临时开发工具箱', title: '临时开发工具箱 · URL、Base64、时间戳、JWT', Icon: Wrench },
   ];
   const hasProjects = model.workspace.projects.length > 0;
   const openRequest = (id: string) => { void model.selectRequest(id); setPage('requests'); };
@@ -170,19 +175,19 @@ export default function App() {
       case 'save': void model.save(); break;
       case 'restore-closed-tab': void model.restoreClosedTab().then(restored => { if (restored) setPage('requests'); }); break;
       case 'open-temporary': openTemporary(); break;
-      case 'open-json-tools': setJsonToolsOpen(true); break;
-      case 'open-dev-tools': setDevToolsOpen(true); break;
-      case 'open-history': setHistoryOpen(true); break;
+      case 'open-json-tools': setPage('json-tools'); break;
+      case 'open-dev-tools': setPage('dev-tools'); break;
+      case 'open-history': setPage('history'); break;
       case 'open-settings': setSettingsOpen(true); break;
       case 'toggle-layout': updatePreferences({ layout: sideBySide ? 'stacked' : 'side-by-side' }); break;
-      case 'toggle-sidebar': if (!isTemporary) updatePreferences({ sidebarCollapsed: !sidebarCollapsed }); break;
+      case 'toggle-sidebar': if (!hideSidebar) updatePreferences({ sidebarCollapsed: !sidebarCollapsed }); break;
       case 'open-shortcuts': setShortcutsOpen(true); break;
     }
   };
   const disabledCommands = new Set<string>();
-  if (isTemporary || !desktop || model.busy || model.loading) disabledCommands.add('save');
+  if (isTemporary || isToolPage || !desktop || model.busy || model.loading) disabledCommands.add('save');
   if (!model.canRestoreClosedTab || model.busy || model.loading) disabledCommands.add('restore-closed-tab');
-  if (isTemporary) disabledCommands.add('toggle-sidebar');
+  if (hideSidebar) disabledCommands.add('toggle-sidebar');
   if (model.busy || model.loading) {
     for (const cmd of paletteCommands) {
       if (cmd.id.startsWith('request:') || cmd.id.startsWith('environment:') || cmd.id.startsWith('project:')) {
@@ -198,17 +203,17 @@ export default function App() {
   return <div className="app-shell dock-app">
       <header className="topbar dock-topbar">
         <strong className="dock-wordmark">EnvDock</strong><span className="dock-brand-divider" aria-hidden="true" />
-        <div className="project-select" hidden={isTemporary}><ColorSelect label="当前项目" value={model.project?.id ?? ''} options={model.workspace.projects.map(p => ({ value: p.id, label: p.name, color: p.color }))} onChange={model.selectProject} disabled={model.busy || model.loading} placeholder={hasProjects ? '请选择项目' : '尚未创建项目'} fallbackColor={PROJECT_COLOR} /></div>
+        <div className="project-select" hidden={isWorkspaceFree}><ColorSelect label="当前项目" value={model.project?.id ?? ''} options={model.workspace.projects.map(p => ({ value: p.id, label: p.name, color: p.color }))} onChange={model.selectProject} disabled={model.busy || model.loading} placeholder={hasProjects ? '请选择项目' : '尚未创建项目'} fallbackColor={PROJECT_COLOR} /></div>
 
         <span className="dock-page-path"><span aria-hidden="true">/</span>{pageNames[page]}</span>
-        {page !== 'requests' && !isTemporary && environmentControl}
+        {page !== 'requests' && !isWorkspaceFree && !isHistory && environmentControl}
         {isTemporary && <span className="temporary-context">临时调试</span>}
         <div className="topbar-drag-region" data-tauri-drag-region />
-        <div className="topbar-actions"><div className="layout-tools"><button className="icon-button" hidden={isTemporary} aria-label={sidebarCollapsed ? '展开侧栏' : '收起侧栏'} title={sidebarCollapsed ? '展开侧栏' : '收起侧栏'} aria-expanded={!sidebarCollapsed} onClick={() => updatePreferences({ sidebarCollapsed: !sidebarCollapsed })}>{sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}</button><button className="icon-button" aria-label={sideBySide ? '上下分屏' : '左右分屏'} title={sideBySide ? '切换为上下分屏' : '切换为左右分屏'} onClick={() => updatePreferences({ layout: sideBySide ? 'stacked' : 'side-by-side' })}>{sideBySide ? <Rows2 size={16} /> : <Columns2 size={16} />}</button><button className="icon-button" aria-label="打开命令面板" title={`命令面板 · ${COMMAND_PALETTE_SHORTCUT.map(key => key === 'Mod' ? 'Ctrl/Cmd' : key).join(' ')}`} onClick={openCommandPalette}><Command size={16} /></button></div>{page !== 'requests' && saveStatus}{!isTemporary && <button className="icon-button" aria-label="保存全部修改" title="保存全部修改 · Ctrl/Cmd+S" disabled={!desktop || model.busy || model.loading} onClick={() => void model.save()}><Save size={16} /></button>}</div>
+        <div className="topbar-actions"><div className="layout-tools"><button className="icon-button" hidden={hideSidebar} aria-label={sidebarCollapsed ? '展开侧栏' : '收起侧栏'} title={sidebarCollapsed ? '展开侧栏' : '收起侧栏'} aria-expanded={!sidebarCollapsed} onClick={() => updatePreferences({ sidebarCollapsed: !sidebarCollapsed })}>{sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}</button><button className="icon-button" aria-label={sideBySide ? '上下分屏' : '左右分屏'} title={sideBySide ? '切换为上下分屏' : '切换为左右分屏'} onClick={() => updatePreferences({ layout: sideBySide ? 'stacked' : 'side-by-side' })}>{sideBySide ? <Rows2 size={16} /> : <Columns2 size={16} />}</button><button className="icon-button" aria-label="打开命令面板" title={`命令面板 · ${COMMAND_PALETTE_SHORTCUT.map(key => key === 'Mod' ? 'Ctrl/Cmd' : key).join(' ')}`} onClick={openCommandPalette}><Command size={16} /></button></div>{page !== 'requests' && !isToolPage && saveStatus}{!isTemporary && !isToolPage && <button className="icon-button" aria-label="保存全部修改" title="保存全部修改 · Ctrl/Cmd+S" disabled={!desktop || model.busy || model.loading} onClick={() => void model.save()}><Save size={16} /></button>}</div>
         <WindowControls />
       </header>
     <div className="dock-body">
-    <nav className="rail" aria-label="主导航"><button className="brand-mark" aria-label="返回主页" title="主页 · 项目仪表盘" aria-current={page === 'home' ? 'page' : undefined} onClick={() => setPage('home')}><img src="/envdock.svg" alt="EnvDock" width={34} height={34} /></button><div className="rail-nav">{nav.map(({ page: target, label, Icon }) => <button className={`rail-button ${page === target ? 'active' : ''}`} data-page={target} aria-label={label} title={label} aria-current={page === target ? 'page' : undefined} onClick={() => target === 'temporary' ? openTemporary() : setPage(target)} key={target}><Icon size={20} /></button>)}<button className="rail-button" ref={historyButton} aria-label="请求时间线" title="请求时间线 · 查看、对比、恢复与排查包" aria-haspopup="dialog" aria-expanded={historyOpen} onClick={() => setHistoryOpen(true)}><History size={20} /></button><button className="rail-button" aria-label="JSON 工具" title="JSON 工具 · 临时格式化与搜索" aria-haspopup="dialog" aria-expanded={jsonToolsOpen} onClick={() => setJsonToolsOpen(true)}><FileJson2 size={20} /></button><button className="rail-button" ref={devToolsButton} aria-label="临时开发工具箱" title="临时开发工具箱 · URL、Base64、时间戳、JWT" aria-haspopup="dialog" aria-expanded={devToolsOpen} onClick={() => setDevToolsOpen(true)}><Wrench size={20} /></button></div><div className="rail-settings"><button className="rail-button" aria-label="设置" title="设置" onClick={() => setSettingsOpen(true)}><Settings size={19} /></button><span title="原生执行 · 本地数据"><ShieldCheck size={16} /></span></div></nav>
+    <nav className="rail" aria-label="主导航"><button className="brand-mark" aria-label="返回主页" title="主页 · 项目仪表盘" aria-current={page === 'home' ? 'page' : undefined} onClick={() => setPage('home')}><img src="/envdock.svg" alt="EnvDock" width={34} height={34} /></button><div className="rail-nav">{nav.map(({ page: target, label, title, Icon }) => <button className={`rail-button ${page === target ? 'active' : ''}`} data-page={target} aria-label={label} title={title} aria-current={page === target ? 'page' : undefined} onClick={() => target === 'temporary' ? openTemporary() : setPage(target)} key={target}><Icon size={20} /></button>)}</div><div className="rail-settings"><button className="rail-button" aria-label="设置" title="设置" onClick={() => setSettingsOpen(true)}><Settings size={19} /></button><span title="原生执行 · 本地数据"><ShieldCheck size={16} /></span></div></nav>
     <div className="app-main">
 
       {!desktop && <div className="preview-banner"><FlaskConical size={14} /><span>仅内存预览，桌面版才可保存和发送</span><span className="preview-banner-detail">刷新后数据清空 · 不连接网络</span></div>}
@@ -217,10 +222,10 @@ export default function App() {
         {backgroundRunning && <div className="background-execution" role="status"><span className="status-dot" />其他接口或会话仍有请求执行中，请返回对应接口查看或取消。</div>}
       </div>}
       <div className="workspace-layout" style={{ '--sidebar-width': `${sidebarWidth}px` } as CSSProperties}>
-        <div className="sidebar-container" hidden={sidebarCollapsed || isTemporary}><Sidebar workspace={model.workspace} selectedId={model.selectedId} onSelect={openRequest} onManage={() => setPage('manage')} onCreate={setCreation} onEdit={setCreation} onDuplicate={model.duplicateRequest} onDelete={(kind, id, name) => void model.deleteEntity(kind, id, name)} disabled={model.busy || model.loading} /></div>
-        {!sidebarCollapsed && !isTemporary && <ResizeHandle label="侧栏宽度" orientation="vertical" value={sidebarWidth} min={200} max={420} onChange={value => updatePreferences({ sidebarWidth: value })} onReset={() => updatePreferences({ sidebarWidth: DEFAULT_PREFERENCES.sidebarWidth })} disabled={model.busy} />}
-        <main className="main-content" aria-busy={!isTemporary && (model.busy || model.loading)}>
-          {model.loading && !isTemporary ? <div className="empty-state"><Database size={32} /><h2>正在加载本地工作区</h2></div> : <fieldset className={`workbench-content ${page === 'requests' || isTemporary ? 'request-workspace' : ''}`} disabled={model.busy && !isTemporary}>
+        <div className="sidebar-container" hidden={sidebarCollapsed || hideSidebar}><Sidebar workspace={model.workspace} selectedId={model.selectedId} onSelect={openRequest} onManage={() => setPage('manage')} onCreate={setCreation} onEdit={setCreation} onDuplicate={model.duplicateRequest} onDelete={(kind, id, name) => void model.deleteEntity(kind, id, name)} disabled={model.busy || model.loading || hideSidebar} /></div>
+        {!sidebarCollapsed && !hideSidebar && <ResizeHandle label="侧栏宽度" orientation="vertical" value={sidebarWidth} min={200} max={420} onChange={value => updatePreferences({ sidebarWidth: value })} onReset={() => updatePreferences({ sidebarWidth: DEFAULT_PREFERENCES.sidebarWidth })} disabled={model.busy} />}
+        <main className="main-content" aria-busy={!isWorkspaceFree && (model.busy || model.loading)}>
+          {model.loading && !isWorkspaceFree ? <div className="empty-state"><Database size={32} /><h2>正在加载本地工作区</h2></div> : <fieldset className={`workbench-content ${isFullHeightPage ? 'request-workspace' : ''}`} disabled={model.busy && !isWorkspaceFree && !isHistory}>
             {page === 'home' && <Dashboard model={model} onNavigate={setPage} onOpenRequest={openRequest} onCreate={setCreation} />}
             {isTemporary && <TemporaryRequests model={temporary} preferences={preferences} updatePreferences={updatePreferences} />}
             {page === 'requests' && <><section className="request-context" aria-label="当前请求上下文"><div className="request-context-identity"><strong className="ellipsis" title={model.request?.name}>{model.request?.name ?? '接口工作台'}</strong>{currentService && <span className="ellipsis">{currentService.name}</span>}</div><div className="request-context-actions">{environmentControl}{saveStatus}</div></section><RequestTabs model={model} /></>}
@@ -228,6 +233,13 @@ export default function App() {
             {page === 'environments' && <EnvironmentMatrix model={model} onManage={() => setPage('manage')} />}
             {page === 'variables' && <div className="page-panel"><div className="page-heading"><div><div className="eyebrow">VARIABLES</div><h1>配置一次，在合适的范围生效</h1><p>项目 / 服务 / 环境 / 绑定 / 接口 / 本次临时。服务与接口层跟随左侧当前选中接口。</p></div></div><VariablesEditor model={model} onConfigureAddresses={() => setPage('environments')} /></div>}
             {page === 'manage' && <EntityManager model={model} />}
+            {page === 'history' && <Suspense fallback={null}><RequestHistoryDialog key={model.project?.id ?? 'none'}
+              entries={model.history.filter(entry => entry.projectId === model.project?.id)} projectName={model.project?.name}
+              busy={model.busy}
+              onRestore={async id => { const restored = await model.restoreHistory(id); if (restored) setPage('requests'); return restored; }}
+              onDelete={model.deleteHistory} onClear={() => model.clearHistory(model.project?.id)} /></Suspense>}
+            {page === 'json-tools' && <Suspense fallback={null}><JsonToolsDialog /></Suspense>}
+            {page === 'dev-tools' && <Suspense fallback={null}><DevToolsDialog onOpenJson={() => setPage('json-tools')} /></Suspense>}
           </fieldset>}
         </main>
       </div>
@@ -237,14 +249,6 @@ export default function App() {
     {model.notice && <div className="toast" role="status"><span>{model.notice}</span><button className="icon-button" aria-label="关闭通知" onClick={() => model.setNotice('')}><X size={15} /></button>{desktop && !hasProjects && <button onClick={() => void model.load()}>重新加载</button>}</div>}
     {isTemporary && temporary.notice && <div className="toast" role="status"><span>{temporary.notice}</span><button className="icon-button" aria-label="关闭临时通知" onClick={() => temporary.setNotice('')}><X size={15} /></button></div>}
     {settingsOpen && <Suspense fallback={null}><SettingsPanel model={model} preferences={preferences} updatePreferences={updatePreferences} onClose={() => setSettingsOpen(false)} /></Suspense>}
-    {jsonToolsOpen && <Suspense fallback={null}><JsonToolsDialog onClose={() => setJsonToolsOpen(false)} /></Suspense>}
-    {devToolsOpen && <Suspense fallback={null}><DevToolsDialog onClose={closeDevTools}
-      onOpenJson={() => { setDevToolsOpen(false); setJsonToolsOpen(true); }} /></Suspense>}
-    {historyOpen && <Suspense fallback={null}><RequestHistoryDialog key={model.project?.id ?? 'none'}
-      entries={model.history.filter(entry => entry.projectId === model.project?.id)} projectName={model.project?.name}
-      busy={model.busy} onClose={closeHistory}
-      onRestore={async id => { const restored = await model.restoreHistory(id); if (restored) setPage('requests'); return restored; }}
-      onDelete={model.deleteHistory} onClear={() => model.clearHistory(model.project?.id)} /></Suspense>}
     {commandPaletteOpen && <CommandPalette commands={paletteCommands} disabled={disabledCommands} onExecute={executeCommand} onClose={closeCommandPalette} />}
     {shortcutsOpen && <ShortcutsDialog commands={COMMANDS} onClose={() => setShortcutsOpen(false)} />}
     {creation && <EntityEditor model={model} target={creation} onClose={() => setCreation(null)} />}

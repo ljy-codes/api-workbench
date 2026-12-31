@@ -92,7 +92,7 @@ it('所选记录被移除时明确提示，避免无说明地切换排查对象'
   expect(screen.getByText(/所选记录已移除或不符合筛选条件/)).toBeTruthy();
 });
 
-it('旧窗口发起的恢复完成后不能关闭重新打开的时间线', async () => {
+it('旧页面发起的恢复完成后不能关闭重新打开的时间线', async () => {
   let resolve!: (value: boolean) => void;
   const pending = new Promise<boolean>(finish => { resolve = finish; });
   const value = props();
@@ -100,6 +100,7 @@ it('旧窗口发起的恢复完成后不能关闭重新打开的时间线', asyn
     const [open, setOpen] = useState(true);
     const [busy, setBusy] = useState(false);
     return <>
+      <button onClick={() => setOpen(false)}>关闭时间线</button>
       <button onClick={() => setOpen(true)}>重新打开时间线</button>
       {open && <RequestHistoryDialog {...value} busy={busy} onClose={() => setOpen(false)} onRestore={async () => {
         setBusy(true);
@@ -111,11 +112,11 @@ it('旧窗口发起的恢复完成后不能关闭重新打开的时间线', asyn
   }
   render(<Harness />);
   fireEvent.click(screen.getByRole('button', { name: '恢复为草稿' }));
-  fireEvent.click(screen.getByRole('button', { name: '关闭对话框' }));
+  fireEvent.click(screen.getByRole('button', { name: '关闭时间线' }));
   fireEvent.click(screen.getByRole('button', { name: '重新打开时间线' }));
   fireEvent.click(screen.getByRole('button', { name: '问题排查包' }));
   fireEvent.change(screen.getByLabelText('问题现象'), { target: { value: '新窗口草稿' } });
   await act(async () => resolve(true));
-  expect(screen.getByRole('dialog')).toBeTruthy();
+  expect(screen.getByRole('region', { name: '请求时间线' })).toBeTruthy();
   expect((screen.getByLabelText('问题现象') as HTMLTextAreaElement).value).toBe('新窗口草稿');
 });
